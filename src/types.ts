@@ -53,7 +53,7 @@ export interface ClientOrder {
 
 export interface Founder {
   name: string;
-  role: 'Developer';
+  role: string;
   bio: string;
   focusAreas: string[];
   technicalPillars: string[];

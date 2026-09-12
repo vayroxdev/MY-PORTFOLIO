@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NavPage, Inquiry, ClientOrder } from '../types';
 import { STUDIO_INFO, PLAN_TIERS, SERVICE_ADDONS } from '../data/studioData';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { PhoneCountryInput } from '../components/PhoneCountryInput';
 import { sanitizeInput, checkRateLimit, getOrCreateCSRFToken, trackGAEvent } from '../utils/seoAndSecurity';
 import confetti from 'canvas-confetti';
 import { 
@@ -512,21 +513,21 @@ export const ContactView: React.FC<ContactViewProps> = ({
                 </div>
               </div>
 
-              {/* Phone (Optional) */}
+              {/* Phone / WhatsApp with Country Selector */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Phone / WhatsApp (Optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="+1 (555) 000-0000"
+                <div className="flex items-center justify-between">
+                  <label htmlFor="contact-phone-input" className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Phone / WhatsApp (Optional)
+                  </label>
+                  <span className="text-[10px] text-slate-500 font-mono">
+                    Select your country code
+                  </span>
+                </div>
+                <PhoneCountryInput
+                  id="contact-phone-input"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className={`w-full px-4 py-3 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
-                    isDark
-                      ? 'bg-slate-800/80 border-slate-700 text-white placeholder-slate-500'
-                      : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
-                  }`}
+                  onChange={(val) => setPhone(val)}
+                  isDark={isDark}
                 />
               </div>
 
