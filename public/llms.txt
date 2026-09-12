@@ -1,0 +1,24 @@
+# Vayrox Development Studio
+> Bespoke full-stack web studio founded and engineered by Huzaif & Muhammad.
+
+## Overview
+Vayrox Development creates handcrafted, high-speed websites and web applications built from scratch with TypeScript, React, Vite, Node.js, and cloud edge architecture. Every tier includes 1 year of free .com domain registration, 1 year of free cloud hosting with SSL, responsive mobile layouts, and direct WhatsApp founder communication.
+
+## Founders
+- Huzaif: Co-Founder, Full-Stack Architect & Cloud Specialist (vayroxdevolopment@gmail.com, +92-327-8280873)
+- Muhammad: Co-Founder, Full-Stack Engineer & Automation Lead (vayroxdevolopment@gmail.com, +92-306-0371441)
+
+## Packages & Pricing
+- Starter Tier: $72 (₨20,000) — Fast responsive showcase site, 1-yr free domain & hosting, basic SEO.
+- Standard Tier: $120 (₨33,500) — Multi-page dynamic site, CMS ready, GA4 analytics, 1-yr free domain & hosting.
+- Plus Tier (Popular): $180 (₨50,000) — Interactive 3D WebGL hero animations, custom admin portal, WhatsApp live chat, high-speed edge CDN.
+- Pro Tier: $300 (₨83,500) — Turnkey enterprise suite, n8n automated lead dispatch, custom client ledger, prioritized founder support.
+
+## Key Pages & Endpoints
+- Home: https://vayroxdevelopment.com/
+- Services: https://vayroxdevelopment.com/services
+- Work Portfolio: https://vayroxdevelopment.com/work
+- Customer Care & Orders Ledger: https://vayroxdevelopment.com/portal (Ticket ID tracking with no Google login required)
+- Contact & Instant Quote: https://vayroxdevelopment.com/contact
+- Robots.txt: https://vayroxdevelopment.com/robots.txt
+- Sitemap: https://vayroxdevelopment.com/sitemap.xml

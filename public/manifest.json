@@ -1,0 +1,17 @@
+{
+  "name": "Vayrox Development",
+  "short_name": "Vayrox",
+  "description": "Custom Full-Stack Web Development Studio founded by Huzaif & Muhammad.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070C18",
+  "theme_color": "#070C18",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
