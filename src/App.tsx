@@ -318,6 +318,7 @@ export default function App() {
               isDark={isDark} 
               currentLanguage={currentLanguage}
               reviews={reviews}
+              onAddReview={handleCreateReview}
             />
           )}
 
@@ -380,6 +381,7 @@ export default function App() {
               onNavigate={handleNavigate}
               isDark={isDark}
               orders={orders}
+              onAddReview={handleCreateReview}
             />
           )}
 

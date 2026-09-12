@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Founder } from '../types';
-import { Terminal, Shield, Cpu, Layers, Camera, Upload, Trash2, CheckCircle2, UserCheck, Code, EyeOff, Sparkles } from 'lucide-react';
+import { Terminal, Cpu, CheckCircle2 } from 'lucide-react';
 
 interface FounderCardProps {
   founder: Founder;
@@ -16,13 +16,12 @@ export const FounderCard: React.FC<FounderCardProps> = ({
   onToggleDisplayMode
 }) => {
   const cardRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [rotateX, setRotateX] = useState(0);
   const [rotateY, setRotateY] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
   const [imageError, setImageError] = useState(false);
 
-  // Exact photo stored locally (100% original, unedited by AI)
+  // Exact photo stored and managed securely via Staff Vault
   const storageKey = `vayrox_exact_photo_${founder.name.toLowerCase()}`;
   const [exactPhoto, setExactPhoto] = useState<string | null>(() => {
     return localStorage.getItem(storageKey);
@@ -56,34 +55,6 @@ export const FounderCard: React.FC<FounderCardProps> = ({
       window.removeEventListener('storage', handlePhotoSync);
     };
   }, [storageKey]);
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        localStorage.setItem(storageKey, dataUrl);
-        setExactPhoto(dataUrl);
-        setCardMode('photo');
-        localStorage.setItem(localModeKey, 'photo');
-        setImageError(false);
-        window.dispatchEvent(new Event('vayrox_photo_updated'));
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemovePhoto = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    localStorage.removeItem(storageKey);
-    setExactPhoto(null);
-    setImageError(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    window.dispatchEvent(new Event('vayrox_photo_updated'));
-  };
 
   const switchMode = (mode: 'photo' | 'vector' | 'minimal') => {
     setCardMode(mode);
@@ -145,16 +116,7 @@ export const FounderCard: React.FC<FounderCardProps> = ({
         />
 
         <div>
-          {/* Hidden File Input */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png, image/jpeg, image/webp, image/jpg"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-
-          {/* Top Quick Actions Bar (Photo / Vector / Hide controls) */}
+          {/* Top Quick Actions Bar (Photo / Vector / Text display switcher) */}
           <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/80 dark:border-slate-800/80 text-[10px]">
             <span className="font-mono text-slate-400 font-semibold uppercase tracking-wider">
               {isHuzaif ? 'Backend & Automation Lead' : 'Frontend & 3D WebGL Lead'}
@@ -164,7 +126,7 @@ export const FounderCard: React.FC<FounderCardProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('photo')}
-                title="View Real Photo"
+                title="View Photo"
                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
                   cardMode === 'photo'
                     ? 'bg-blue-600 text-white shadow-xs'
@@ -176,7 +138,7 @@ export const FounderCard: React.FC<FounderCardProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('vector')}
-                title="View Minimalist Vector Badge"
+                title="View Vector Monogram"
                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
                   cardMode === 'vector'
                     ? 'bg-cyan-500 text-slate-950 font-bold shadow-xs'
@@ -188,7 +150,7 @@ export const FounderCard: React.FC<FounderCardProps> = ({
               <button
                 type="button"
                 onClick={() => switchMode('minimal')}
-                title="Hide / Text Only"
+                title="Text Only"
                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
                   cardMode === 'minimal'
                     ? 'bg-indigo-600 text-white shadow-xs'
@@ -203,12 +165,9 @@ export const FounderCard: React.FC<FounderCardProps> = ({
           {/* Header & Avatar */}
           <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 mb-4 sm:mb-5">
             {cardMode !== 'minimal' && (
-              <div className="relative shrink-0 group/avatar">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  title="Click to replace or upload real photo"
-                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 p-[1.5px] shadow-md shadow-blue-600/25 overflow-hidden relative cursor-pointer block text-left transition-transform duration-200 active:scale-95"
+              <div className="relative shrink-0">
+                <div
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 p-[1.5px] shadow-md shadow-blue-600/25 overflow-hidden relative"
                 >
                   {cardMode === 'photo' && activeAvatar ? (
                     <img
@@ -218,16 +177,11 @@ export const FounderCard: React.FC<FounderCardProps> = ({
                       decoding="async"
                       referrerPolicy="no-referrer"
                       onError={() => {
-                        if (exactPhoto) {
-                          setExactPhoto(null);
-                          localStorage.removeItem(storageKey);
-                        } else {
-                          setImageError(true);
-                        }
+                        setImageError(true);
                       }}
                       className="w-full h-full object-cover object-center rounded-[14px]"
                     />
-                  ) : cardMode === 'vector' || !activeAvatar ? (
+                  ) : (
                     <div
                       className={`w-full h-full rounded-[14px] flex flex-col items-center justify-center relative overflow-hidden ${
                         isHuzaif
@@ -242,16 +196,8 @@ export const FounderCard: React.FC<FounderCardProps> = ({
                         {isHuzaif ? 'ARCH' : 'WebGL'}
                       </span>
                     </div>
-                  ) : null}
-
-                  {/* Camera overlay on hover */}
-                  <div className="absolute inset-0 bg-black/60 backdrop-blur-xs opacity-0 group-hover/avatar:opacity-100 transition-opacity flex flex-col items-center justify-center text-white rounded-[14px]">
-                    <Camera className="w-4 h-4 text-cyan-400" />
-                    <span className="text-[8px] font-bold mt-0.5 text-center leading-tight px-1">
-                      Upload
-                    </span>
-                  </div>
-                </button>
+                  )}
+                </div>
 
                 {/* Online Pulse Status Dot */}
                 <span className="absolute -bottom-0.5 -right-0.5 flex h-3.5 w-3.5 pointer-events-none">
@@ -282,33 +228,6 @@ export const FounderCard: React.FC<FounderCardProps> = ({
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                   {isHuzaif ? 'Custom Admin & Automations' : 'Responsive UI & 3D Engine'}
                 </span>
-              </div>
-
-              {/* Photo Management Actions */}
-              <div className="flex items-center gap-2 mt-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`text-[10px] font-bold px-2 py-1 rounded-lg border flex items-center gap-1 transition-all cursor-pointer ${
-                    isDark
-                      ? 'bg-slate-800/80 border-slate-700 text-cyan-400 hover:bg-slate-700 hover:border-cyan-500/50'
-                      : 'bg-slate-100 border-slate-200 text-blue-600 hover:bg-slate-200'
-                  }`}
-                >
-                  <Upload className="w-3 h-3" />
-                  <span>{activeAvatar ? 'Replace Photo' : 'Upload Photo'}</span>
-                </button>
-
-                {exactPhoto && (
-                  <button
-                    type="button"
-                    onClick={handleRemovePhoto}
-                    title="Remove custom photo & reset"
-                    className="p-1 rounded-lg text-slate-400 hover:text-red-400 transition-colors cursor-pointer border border-transparent hover:border-red-500/20"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                )}
               </div>
             </div>
           </div>
@@ -385,3 +304,4 @@ export const FounderCard: React.FC<FounderCardProps> = ({
     </div>
   );
 };
+

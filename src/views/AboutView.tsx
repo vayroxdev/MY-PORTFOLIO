@@ -41,12 +41,12 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, isDark }) => {
         <h1 className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight ${
           isDark ? 'text-white' : 'text-slate-900'
         }`}>
-          Direct engineering by two equal founders
+          Direct work by two equal developers
         </h1>
         <p className={`text-xs sm:text-sm leading-relaxed ${
           isDark ? 'text-slate-300' : 'text-slate-600'
         }`}>
-          Vayrox Development replaces slow agency bloat with lean, custom-coded web architectures delivered directly by the founders building them.
+          Vayrox Development builds clean, fast websites for your business without expensive agencies or slow middlemen. You work directly with the creators.
         </p>
 
         {/* Global Photo / Avatar Display Switcher for Customers */}
@@ -99,7 +99,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, isDark }) => {
             Equal Founders • Equal Dedication
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Every build is a joint effort between Huzaif and Muhammad, pairing rock-solid backend logic with responsive UI. Click either founder avatar to upload your exact camera photo directly without AI alteration.
+            Every build is a joint effort between Huzaif and Muhammad, pairing rock-solid backend logic with responsive UI and custom web architecture.
           </p>
         </div>
 

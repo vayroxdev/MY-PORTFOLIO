@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavPage } from '../types';
 import { STUDIO_INFO, CORE_PILLARS, FOUNDERS, PLAN_TIERS, CLIENT_REVIEWS } from '../data/studioData';
 import { ThreeHeroCanvas } from '../components/ThreeHeroCanvas';
 import { FounderCard } from '../components/FounderCard';
+import { CustomerFeedbackModal } from '../components/CustomerFeedbackModal';
 import { LanguageCode, TRANSLATIONS } from '../data/i18n';
 import { ClientReview } from '../types';
 import { 
@@ -12,12 +13,14 @@ import {
   Zap, 
   CheckCircle2, 
   Sparkles, 
-  Star,
-  Users,
-  ShieldCheck,
-  Clock,
-  ArrowUpRight,
-  Quote
+  Star, 
+  Users, 
+  ShieldCheck, 
+  Clock, 
+  ArrowUpRight, 
+  Quote,
+  MessageSquarePlus,
+  Send
 } from 'lucide-react';
 
 interface HomeViewProps {
@@ -25,9 +28,17 @@ interface HomeViewProps {
   isDark: boolean;
   currentLanguage: LanguageCode;
   reviews?: ClientReview[];
+  onAddReview?: (review: ClientReview) => void;
 }
 
-export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentLanguage, reviews = CLIENT_REVIEWS }) => {
+export const HomeView: React.FC<HomeViewProps> = ({ 
+  onNavigate, 
+  isDark, 
+  currentLanguage, 
+  reviews = CLIENT_REVIEWS,
+  onAddReview
+}) => {
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const t = TRANSLATIONS[currentLanguage];
 
   const displayReviews = (reviews && reviews.length > 0)
@@ -38,6 +49,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
     code: <Code className="w-5 h-5 text-cyan-400" />,
     target: <Target className="w-5 h-5 text-cyan-400" />,
     zap: <Zap className="w-5 h-5 text-cyan-400" />
+  };
+
+  const handleReviewAdded = (newReview: ClientReview) => {
+    if (onAddReview) {
+      onAddReview(newReview);
+    }
   };
 
   return (
@@ -195,21 +212,32 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
 
       {/* Customer Reviews & Testimonials */}
       <section className="max-w-6xl mx-auto px-3 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-8">
-          <span className="text-[11px] font-mono uppercase tracking-widest font-bold text-cyan-500">
-            Client Testimonials
-          </span>
-          <h2 className={`font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-1 ${
-            isDark ? 'text-white' : 'text-slate-900'
-          }`}>
-            {t.reviews.sectionTitle}
-          </h2>
-          <p className="text-xs sm:text-sm mt-1 text-slate-500 dark:text-slate-400">
-            {t.reviews.sectionSubtitle}
-          </p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
+          <div className="text-left max-w-xl">
+            <span className="text-[11px] font-mono uppercase tracking-widest font-bold text-cyan-500">
+              Client Testimonials & Trust
+            </span>
+            <h2 className={`font-display text-2xl sm:text-3xl font-extrabold tracking-tight mt-1 ${
+              isDark ? 'text-white' : 'text-slate-900'
+            }`}>
+              {t.reviews.sectionTitle}
+            </h2>
+            <p className="text-xs sm:text-sm mt-1 text-slate-500 dark:text-slate-400">
+              {t.reviews.sectionSubtitle}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsFeedbackModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-display font-bold text-xs bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all shadow-sm cursor-pointer shrink-0 self-start sm:self-auto"
+          >
+            <MessageSquarePlus className="w-4 h-4" />
+            <span>Share Your Real Feedback</span>
+          </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-5">
           {displayReviews.map((rev) => (
             <div
               key={rev.id}
@@ -226,7 +254,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
                       <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
                     ))}
                   </div>
-                  <span className="text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                  <span className="text-[10px] font-semibold text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded flex items-center gap-1">
+                    <CheckCircle2 className="w-2.5 h-2.5" />
                     {t.reviews.verifiedClient}
                   </span>
                 </div>
@@ -245,11 +274,54 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                   {rev.role} • {rev.company}
                 </div>
+                {rev.projectType && (
+                  <div className="text-[9px] font-mono text-cyan-500/80 dark:text-cyan-400/80 mt-0.5 truncate">
+                    {rev.projectType}
+                  </div>
+                )}
               </div>
             </div>
           ))}
         </div>
+
+        {/* Client Feedback Input Callout Strip */}
+        <div className={`rounded-2xl p-4 sm:p-5 border flex flex-col sm:flex-row items-center justify-between gap-3 ${
+          isDark 
+            ? 'bg-gradient-to-r from-cyan-950/20 via-slate-900/60 to-blue-950/20 border-cyan-500/20' 
+            : 'bg-gradient-to-r from-cyan-50 via-slate-50 to-blue-50 border-cyan-200 shadow-xs'
+        }`}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
+              <MessageSquarePlus className="w-5 h-5" />
+            </div>
+            <div>
+              <div className={`font-display font-bold text-xs sm:text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                Have you completed a website or custom software build with us?
+              </div>
+              <p className="text-[11px] text-slate-400">
+                We value authentic experiences. Submit your review and star rating directly to our public ledger.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsFeedbackModalOpen(true)}
+            className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white shadow-md shadow-blue-600/20 flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <span>Write a Review</span>
+            <Send className="w-3 h-3" />
+          </button>
+        </div>
       </section>
+
+      {/* Customer Feedback Modal */}
+      <CustomerFeedbackModal
+        isOpen={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
+        isDark={isDark}
+        onAddReview={handleReviewAdded}
+      />
 
       {/* Engineering Pillars (Compact Grid) */}
       <section className="max-w-6xl mx-auto px-3 sm:px-6">
@@ -325,7 +397,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
         }`}>
           <div>
             <span className="text-[11px] font-mono uppercase tracking-widest font-bold text-cyan-500">
-              Modular Tiers
+              Pricing & Packages
             </span>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className={`font-display text-xl sm:text-2xl font-black ${isDark ? 'text-white' : 'text-slate-900'}`}>
@@ -336,7 +408,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Starting from ₨20,000 with custom code, responsive mobile layouts, private Admin Panel, and 1 year free domain & hosting on any tier.
+              Starting from ₨20,000 with custom code, mobile-friendly design, your own Admin Panel, and 1 year free domain & hosting.
             </p>
           </div>
 
@@ -345,7 +417,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
             onClick={() => onNavigate('services')}
             className="px-5 py-2.5 rounded-xl font-display font-bold text-xs bg-blue-600 hover:bg-blue-500 text-white shadow-md shadow-blue-600/30 flex items-center gap-1.5 cursor-pointer shrink-0"
           >
-            <span>View Pricing & Add-Ons</span>
+            <span>View All Packages</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -362,17 +434,17 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate, isDark, currentL
         >
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-sm">
             <Sparkles className="w-3.5 h-3.5" />
-            Ready for your bespoke website?
+            Ready to build your new website?
           </span>
 
           <h2 className={`font-display text-2xl sm:text-4xl font-extrabold tracking-tight max-w-2xl mx-auto ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            Let's turn your goals into a production-grade website.
+            Let's build a fast, modern website for your business.
           </h2>
 
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-lg mx-auto">
-            Submit your requirements directly to Huzaif and Muhammad. We will reply within 24 hours with an exact scope and timeline.
+            Send your project details directly to Huzaif and Muhammad. We will reply quickly with an exact price and timeline.
           </p>
 
           <div className="pt-2 flex flex-wrap justify-center gap-3">

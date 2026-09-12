@@ -3,7 +3,7 @@ import { PlanTier, ServiceAddon, Founder, Inquiry, ClientReview, ClientOrder } f
 export const STUDIO_INFO = {
   name: 'Vayrox Development',
   shortName: 'VAYROX',
-  tagline: 'We build custom, high-performance websites for local businesses and modern startups — complete with custom Admin Panels, 3D elements, and n8n automations.',
+  tagline: 'We build custom, fast websites for businesses and startups — complete with your own Admin Panel, 3D animations, and WhatsApp automations.',
   email: 'vayroxdevolopment@gmail.com',
   phone: '03278280873',
   phoneFormatted: '0327 8280873',
@@ -20,21 +20,21 @@ export const STUDIO_INFO = {
 export const FOUNDERS: Founder[] = [
   {
     name: 'Huzaif',
-    role: 'Developer',
-    bio: 'Co-Founder & Developer. Focused on building custom backend logic, secure databases, custom admin control panels, and n8n workflow automations. Passionate about solving client bottlenecks and automating repetitive business tasks.',
-    focusAreas: ['Custom Admin Panels', 'n8n Workflow Automation', 'Backend & Databases', 'API Security'],
-    technicalPillars: ['n8n Automations', 'React / TypeScript', 'Express & Node.js', 'Admin Dashboards'],
-    hobbies: ['Free Fire Gaming', 'Building Automation Bots', 'Tech Hardware Tinkering', 'Exploring New Frameworks'],
+    role: 'Developer & Co-Founder',
+    bio: 'Co-Founder & Developer. Builds fast backend code, secure databases, custom admin panels, and WhatsApp automations. Passionate about automating daily business tasks and making websites easy to manage.',
+    focusAreas: ['Custom Admin Panels', 'WhatsApp & n8n Automations', 'Backend & Databases', 'Security'],
+    technicalPillars: ['Workflow Automations', 'React & TypeScript', 'Node.js & Databases', 'Admin Dashboards'],
+    hobbies: ['Free Fire Gaming', 'Building Bots & Tools', 'PC Hardware', 'Exploring New Tech'],
     initials: 'H',
     avatarUrl: '/huzaif.jpg'
   },
   {
     name: 'Muhammad',
-    role: 'Developer',
-    bio: 'Co-Founder & Developer. Focused on crafting responsive, lightweight frontend architectures, interactive 3D WebGL experiences, and seamless cloud deployments. Dedicated to making every website look premium on mobile and desktop.',
-    focusAreas: ['Interactive 3D WebGL', 'Mobile-First UI/UX', 'Custom Admin Interface', 'Zero-Downtime Releases'],
-    technicalPillars: ['Tailwind CSS & Motion', '3D WebGL / Canvas', 'Vite & Frontend Logic', 'Cloud Hosting & SSL'],
-    hobbies: ['PUBG Gaming', 'Modern UI/UX Design', 'Cafe Coding', 'Discovering Web Trends'],
+    role: 'Developer & Co-Founder',
+    bio: 'Co-Founder & Developer. Designs clean, responsive user interfaces, smooth 3D interactive graphics, and fast cloud hosting. Dedicated to making every website look great on mobile and computer screens.',
+    focusAreas: ['Interactive 3D Visuals', 'Mobile & Desktop UI', 'Admin Panel Design', 'Cloud Hosting & SSL'],
+    technicalPillars: ['Tailwind CSS & Animations', '3D Graphics & Canvas', 'React / Vite UI', 'Fast Cloud Hosting'],
+    hobbies: ['PUBG Gaming', 'Clean UI Design', 'Coding at Cafes', 'Discovering Web Trends'],
     initials: 'M',
     avatarUrl: '/muhammad.jpg'
   }
@@ -43,22 +43,22 @@ export const FOUNDERS: Founder[] = [
 export const PLAN_TIERS: PlanTier[] = [
   {
     id: 'starter',
-    name: 'Local Business + Admin Panel',
-    tagline: 'Clean Website + Inquiry Dashboard',
+    name: 'Starter Website + Admin Panel',
+    tagline: 'Clean Website + Message Dashboard',
     priceUSD: '$70',
     pricePKR: '₨20,000',
-    description: 'Fast, mobile-optimized website for local shops, clinics, personal brands, and businesses, equipped with your own custom Admin Panel to view and manage customer inquiries.',
+    description: 'Fast, mobile-friendly website for local shops, clinics, and businesses, with your own Admin Panel to read customer messages.',
     turnaround: '3–5 Days',
-    bestFor: 'Local businesses, shops, clinics, service providers needing an online presence and client intake',
+    bestFor: 'Local businesses, shops, clinics, and freelancers who want a professional website and more clients',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
-      'FREE 1 Year High-Speed Cloud Hosting & SSL',
-      'Custom responsive design (Mobile, Tablet, Desktop)',
-      'Built-in Custom Admin Panel to view customer messages',
-      'Direct WhatsApp chat & click-to-call button',
-      'Interactive contact & inquiry intake form',
-      'Google Maps location embed & local SEO tags',
-      'High-speed performance with zero template lag'
+      'FREE 1 Year Fast Cloud Hosting & SSL Security',
+      'Mobile, Tablet, and Desktop responsive design',
+      'Custom Admin Panel to view and manage customer messages',
+      'Direct WhatsApp chat & Click-to-Call buttons',
+      'Easy contact form with instant notifications',
+      'Google Maps location embed & local search tags',
+      'Fast loading speed with zero template lag'
     ]
   },
   {
@@ -68,59 +68,59 @@ export const PLAN_TIERS: PlanTier[] = [
     badge: 'Popular',
     priceUSD: '$125',
     pricePKR: '₨35,000',
-    description: 'Elevate your brand beyond competitors with interactive 3D graphics, subtle motion cards, a dedicated Admin Dashboard, and integrated Google & Meta tracking.',
+    description: 'Stand out from competitors with 3D graphics, smooth animations, an Admin Dashboard, and Google & Facebook ad tracking.',
     turnaround: '5–8 Days',
-    bestFor: 'Modern brands, dynamic service businesses, and companies wanting to impress clients',
+    bestFor: 'Modern brands and companies looking to impress visitors and track advertising results',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
-      'FREE 1 Year High-Speed Cloud Hosting & SSL',
-      'All Local Business tier capabilities',
-      'Interactive 3D WebGL elements & dynamic card physics',
-      'Full Admin Control Dashboard with exportable leads',
-      'Google Analytics 4 & Meta Pixel setup included',
-      'Performance audit with 95+ Core Web Vitals score'
+      'FREE 1 Year Fast Cloud Hosting & SSL Security',
+      'Everything in Starter Plan included',
+      'Interactive 3D graphics & smooth animations',
+      'Full Admin Panel to view, filter, and download leads',
+      'Google Analytics & Facebook Meta Pixel setup',
+      'Tested for high speed and mobile smoothness'
     ]
   },
   {
     id: 'plus',
-    name: 'Business Suite + n8n Automation',
-    tagline: 'Automated Lead Routing & Workflows',
-    badge: 'High Value',
+    name: 'Business Suite + WhatsApp Automations',
+    tagline: 'Automatic WhatsApp Alerts & Google Sheets Sync',
+    badge: 'Best Value',
     priceUSD: '$180',
     pricePKR: '₨50,000',
-    description: 'End-to-end web system with custom n8n automations. When customers submit a form, instantly receive WhatsApp alerts, sync to Google Sheets, and forward to email automatically.',
+    description: 'Complete business website with automation. When a customer fills out a form, you instantly get a WhatsApp alert and a new row in your Google Sheet.',
     turnaround: '7–10 Days',
-    bestFor: 'Growing companies wanting zero manual work and instant lead notifications',
+    bestFor: 'Growing businesses that want instant customer alerts without manual data entry',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
-      'FREE 1 Year High-Speed Cloud Hosting & SSL',
-      'All Interactive 3D tier capabilities',
-      'n8n Workflow Automation (Instant WhatsApp & Email alerts)',
-      'Automatic Google Sheets lead synchronization',
-      'Complete Admin Control Panel with status management',
-      'Multilingual support toggle (English, Urdu, Arabic)',
-      '30 days of direct post-launch developer maintenance'
+      'FREE 1 Year Fast Cloud Hosting & SSL Security',
+      'Everything in Interactive 3D Plan included',
+      'Instant WhatsApp & Email alerts when a customer contacts you',
+      'Automatic Google Sheets customer lead sync',
+      'Complete Admin Panel with order status tracking',
+      'Language switch (English, Urdu, Arabic)',
+      '30 days of direct developer support & updates'
     ]
   },
   {
     id: 'pro',
-    name: 'Custom Bespoke Application',
-    tagline: 'Advanced Features & Multi-Role CMS',
+    name: 'Custom Web Application',
+    tagline: 'Tailor-Made Features & Multi-User Dashboards',
     badge: 'Enterprise',
     priceUSD: '$270+',
     pricePKR: '₨75,000+',
-    description: 'Complex custom web applications with custom API endpoints, multi-role user dashboards, and tailor-made business automation flows.',
+    description: 'Custom-built web platforms with user logins, custom databases, and automated business workflows made to your exact requirements.',
     turnaround: '10–15 Days',
-    bestFor: 'Bespoke web platforms, SaaS prototypes, and multi-location businesses',
+    bestFor: 'Custom web software, startups, and multi-branch companies with unique needs',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
-      'FREE 1 Year High-Speed Cloud Hosting & SSL',
-      'All Business Suite capabilities',
-      'Complex custom database & API integration',
-      'Multi-tier staff and admin role access control',
-      'Advanced n8n multi-step business logic automations',
-      'Dedicated cloud server configuration & monitoring',
-      'Priority ongoing developer support directly with Huzaif & Muhammad'
+      'FREE 1 Year Fast Cloud Hosting & SSL Security',
+      'Everything in Business Suite Plan included',
+      'Custom database & API connections',
+      'User accounts & password logins',
+      'Advanced multi-step business automations',
+      'Dedicated cloud server setup & monitoring',
+      'Direct ongoing developer support with Huzaif & Muhammad'
     ]
   }
 ];
@@ -128,56 +128,56 @@ export const PLAN_TIERS: PlanTier[] = [
 export const SERVICE_ADDONS: ServiceAddon[] = [
   {
     id: 'n8n-automation',
-    title: 'n8n Workflow Automation',
-    description: 'Connect form submissions to trigger instant WhatsApp alerts, Google Sheets rows, email alerts, and Telegram bots.',
+    title: 'WhatsApp & Email Automations',
+    description: 'Get instant WhatsApp messages and Google Sheets entries whenever someone fills out your website form.',
     category: 'automation'
   },
   {
     id: 'custom-admin-panel',
-    title: 'Custom Admin Control Panel',
-    description: 'A private, password-protected dashboard to manage customer inquiries, change statuses, and export data as JSON/CSV.',
+    title: 'Custom Admin Dashboard',
+    description: 'A password-protected private panel to read customer inquiries, update statuses, and download data.',
     category: 'infrastructure'
   },
   {
     id: '3d-web-elements',
-    title: 'Interactive 3D WebGL Experience',
-    description: 'Custom 3D geometric visuals, interactive floating canvases, and responsive card physics that captivate visitors.',
+    title: 'Interactive 3D Graphics',
+    description: 'Eye-catching 3D shapes and interactive canvas animations that make your website feel modern.',
     category: 'growth'
   },
   {
     id: 'seo-architecture',
-    title: 'Local SEO & Google Indexing',
-    description: 'Google Search Console setup, Google Maps verification tags, sitemap, Open Graph cards, and rich snippet schemas.',
+    title: 'Google SEO & Search Ranking Tags',
+    description: 'Google Maps verification, search indexing setup, sitemaps, and social media preview cards.',
     category: 'growth'
   },
   {
     id: 'meta-ads-tracking',
-    title: 'Meta Ads & Google Analytics Setup',
-    description: 'Meta Pixel integration, GA4 event tracking for form submissions, and conversion tracking to measure ad ROI.',
+    title: 'Google Analytics & Facebook Pixel Setup',
+    description: 'Track how many people visit your website and submit forms from your ads.',
     category: 'growth'
   },
   {
     id: 'managed-cloud-hosting',
-    title: 'Managed Cloud Hosting & SSL',
-    description: 'Zero-downtime high-speed cloud hosting setup, custom domain connection, automated SSL certificate, and DNS configuration.',
+    title: 'Fast Cloud Hosting & Free SSL',
+    description: 'Fast, secure cloud hosting setup with automatic HTTPS security lock and domain connection.',
     category: 'infrastructure'
   }
 ];
 
 export const CORE_PILLARS = [
   {
-    title: 'Bespoke Code from Scratch',
-    description: 'Every line of code is handwritten for your exact goals. No heavy page builders, no slow plugins, and no bloated third-party dependencies.',
+    title: 'Hand-Coded with Care',
+    description: 'We write real code from scratch. No slow page builders, no heavy plugins, and no clunky templates.',
     icon: 'code'
   },
   {
-    title: 'Integrated SEO & Meta Ad Architecture',
-    description: 'Engineered for discoverability and conversions from day one. Structured schema, social share cards, and pixel hooks configured out of the box.',
+    title: 'Built-in Google SEO & Social Previews',
+    description: 'We set up your Google search tags and social share cards so customers can easily find you.',
     icon: 'target'
   },
   {
-    title: 'Managed Hosting & Active Automation',
-    description: 'Cloud hosting with global CDN caching, SSL encryption, and direct email lead routing so you never miss an interested client inquiry.',
+    title: 'Fast Hosting & Instant Alerts',
+    description: 'High-speed cloud hosting with SSL security and direct WhatsApp or email notifications when leads arrive.',
     icon: 'zap'
   }
 ];

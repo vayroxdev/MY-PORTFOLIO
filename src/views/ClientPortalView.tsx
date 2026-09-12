@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { NavPage, ClientOrder } from '../types';
+import { NavPage, ClientOrder, ClientReview } from '../types';
 import { STUDIO_INFO, INITIAL_ORDERS } from '../data/studioData';
 import { Breadcrumbs } from '../components/Breadcrumbs';
+import { CustomerFeedbackModal } from '../components/CustomerFeedbackModal';
 import { 
   Package, 
   Search, 
@@ -20,21 +21,25 @@ import {
   Server,
   Lock,
   Zap,
-  HelpCircle
+  HelpCircle,
+  Star
 } from 'lucide-react';
 
 interface ClientPortalViewProps {
   onNavigate: (page: NavPage) => void;
   isDark: boolean;
   orders: ClientOrder[];
+  onAddReview?: (review: ClientReview) => void;
 }
 
 export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   onNavigate,
   isDark,
-  orders
+  orders,
+  onAddReview
 }) => {
   const [searchTicket, setSearchTicket] = useState('');
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string>(
     orders[0]?.id || 'VYX-ORD-9281'
   );
@@ -375,8 +380,17 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
                 </p>
               </div>
 
-              {/* Start new quote CTA */}
-              <div className="pt-2">
+              {/* Action Buttons: Feedback & New Quote */}
+              <div className="pt-2 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setIsFeedbackOpen(true)}
+                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Star className="w-3.5 h-3.5 fill-cyan-400 text-cyan-400" />
+                  <span>Leave Feedback for Ticket #{activeOrder.id}</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => onNavigate('contact')}
@@ -401,6 +415,21 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
           </div>
         )}
       </div>
+
+      {/* Customer Feedback Modal */}
+      {activeOrder && (
+        <CustomerFeedbackModal
+          isOpen={isFeedbackOpen}
+          onClose={() => setIsFeedbackOpen(false)}
+          isDark={isDark}
+          onAddReview={(rev) => {
+            if (onAddReview) onAddReview(rev);
+          }}
+          prefilledOrderId={activeOrder.id}
+          prefilledClientName={activeOrder.customerName}
+          prefilledProjectName={activeOrder.plan}
+        />
+      )}
     </div>
   );
 };

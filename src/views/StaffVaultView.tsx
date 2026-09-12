@@ -175,20 +175,14 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
     }
   };
 
-  // Fill master password helper
-  const handleAutoFillKey = () => {
-    setPassword(STAFF_MASTER_PASSWORD);
-    setErrorMessage('');
-  };
-
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    // Rate limiting (Item 28 & 31: Brute-force lockout protection - 5 attempts per 5 minutes)
+    // Rate limiting (5 attempts per 5 minutes)
     const rateCheck = checkRateLimit('staff_vault_pin', 5, 5 * 60 * 1000);
     if (!rateCheck.allowed) {
-      setErrorMessage(`Vault security lockout: Too many failed access attempts. Please wait ${rateCheck.retryAfterSeconds} seconds.`);
+      setErrorMessage(`Too many incorrect attempts. Please wait ${rateCheck.retryAfterSeconds} seconds.`);
       return;
     }
 
@@ -200,7 +194,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
         onSetAuthenticated(true);
         setErrorMessage('');
       } else {
-        setErrorMessage('Security verification failed: Incorrect master password. Access is restricted to Huzaif & Muhammad.');
+        setErrorMessage('Incorrect password. Access is only for Huzaif and Muhammad.');
       }
       setIsVerifying(false);
     }, 350);
@@ -250,17 +244,17 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             </div>
 
             <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border border-cyan-500/20">
-              Staff Portal Access
+              Staff Only
             </span>
 
             <h1 className={`font-display text-2xl sm:text-3xl font-extrabold tracking-tight ${
               isDark ? 'text-white' : 'text-slate-900'
             }`}>
-              Vayrox Developer Vault
+              Staff Admin Login
             </h1>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-              Reserved strictly for <strong className="text-cyan-500">Huzaif & Muhammad</strong>. Enter the studio master access key to proceed.
+              This area is for <strong className="text-cyan-500">Huzaif & Muhammad</strong>. Please type your password to continue.
             </p>
           </div>
 
@@ -281,15 +275,15 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <label className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                  Master Staff Password
+                  Admin Password
                 </label>
-                <span className="text-[10px] text-cyan-500 font-mono">Confidential</span>
+                <span className="text-[10px] text-cyan-500 font-mono">Private</span>
               </div>
 
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter master password"
+                  placeholder="Type your password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -313,7 +307,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 flex flex-col gap-2">
+            <div className="pt-2">
               <button
                 type="submit"
                 disabled={isVerifying || !password}
@@ -322,32 +316,19 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 {isVerifying ? (
                   <>
                     <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Authenticating...
+                    Checking password...
                   </>
                 ) : (
                   <>
                     <Unlock className="w-4 h-4" />
-                    Unlock Staff Vault
+                    Log In to Staff Admin
                   </>
                 )}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleAutoFillKey}
-                className={`w-full py-2 rounded-xl font-display font-medium text-[11px] border transition-colors cursor-pointer ${
-                  isDark
-                    ? 'border-slate-800 bg-slate-800/40 text-cyan-400 hover:bg-slate-800'
-                    : 'border-slate-200 bg-slate-100 text-blue-600 hover:bg-slate-200'
-                }`}
-                title="Fill master key: tohimtohimtohim"
-              >
-                Auto-fill Key (tohimtohimtohim)
               </button>
             </div>
           </form>
 
-          {/* Auto Return Buttons */}
+          {/* Return Links */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <button
               type="button"
@@ -355,7 +336,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/20 transition-all cursor-pointer"
             >
               <Package className="w-3.5 h-3.5" />
-              <span>Auto-Return to Customer Care Ledger</span>
+              <span>Customer Orders & Support</span>
             </button>
             <button
               type="button"
@@ -363,7 +344,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-400 transition-colors cursor-pointer py-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Return to Public Website</span>
+              <span>Go to Home Page</span>
             </button>
           </div>
         </div>
