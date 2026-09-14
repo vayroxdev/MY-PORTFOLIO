@@ -51,7 +51,6 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '3–5 Days',
     bestFor: 'Local businesses, brands, clinics, and professionals seeking a high-performance presence and client management system',
     features: [
-      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Mobile, Tablet, and Desktop responsive design',
       'Custom Admin Panel to view and manage customer messages',
@@ -72,7 +71,6 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '5–8 Days',
     bestFor: 'Modern brands and companies looking to impress visitors and track advertising results',
     features: [
-      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Everything in Starter Plan included',
       'Interactive 3D graphics & smooth animations',
@@ -92,7 +90,6 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '7–10 Days',
     bestFor: 'Growing businesses and startups that want instant customer alerts without manual data entry',
     features: [
-      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Everything in Interactive 3D Plan included',
       'Instant WhatsApp & Email alerts when a customer contacts you',
@@ -113,7 +110,6 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '10–15 Days',
     bestFor: 'Custom SaaS, startups, and companies needing bespoke software and automations',
     features: [
-      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Everything in Business Suite Plan included',
       'Custom database & API connections',
@@ -221,7 +217,7 @@ export const INITIAL_ORDERS: ClientOrder[] = [
     createdAt: '2026-09-09 10:15',
     status: 'in_development',
     freeHostingIncluded: true,
-    domainIncluded: true
+    domainIncluded: false
   },
   {
     id: 'VYX-ORD-8834',
@@ -236,7 +232,7 @@ export const INITIAL_ORDERS: ClientOrder[] = [
     createdAt: '2026-09-05 14:00',
     status: 'completed',
     freeHostingIncluded: true,
-    domainIncluded: true
+    domainIncluded: false
   }
 ];
 
@@ -309,8 +305,8 @@ export const PORTFOLIO_PROJECTS = [
 
 export const STUDIO_FAQS = [
   {
-    q: 'Do you really include 1 year free domain and hosting on every plan?',
-    a: 'Yes! Every single package (Starter, Standard, Plus, and Pro) includes 1 full year of custom domain registration (.com, .net, .org, or .pk), high-speed cloud edge hosting, and automated SSL certificates at zero extra charge.'
+    q: 'Is 1 year free cloud hosting included on every plan?',
+    a: 'Yes! Every single package (Starter, Standard, Plus, and Pro) includes 1 full year of high-speed cloud edge hosting and automated SSL security certificates at zero extra charge. You can easily connect your own custom domain or we can assist you with domain DNS setup.'
   },
   {
     q: 'Can I view and manage leads on my own without writing code?',

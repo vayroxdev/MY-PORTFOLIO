@@ -62,7 +62,7 @@ export const CustomerFeedbackModal: React.FC<CustomerFeedbackModalProps> = ({
     '🎨 Bespoke UI & 3D WebGL',
     '🛡️ Rock-solid Backend',
     '🤝 Direct Founder Line (No Middlemen)',
-    '🌐 Free 1-Yr Domain & Hosting',
+    '☁️ Free 1-Yr Cloud Hosting & SSL',
     '📱 100% Responsive on Mobile'
   ];
 

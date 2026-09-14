@@ -17,8 +17,8 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
 }) => {
   const faqs = [
     {
-      q: 'Is domain and hosting included in the price?',
-      a: 'Yes! Every single plan — from our ₨20,000 Starter package to our Bespoke Enterprise tier — includes 1 Full Year of Free Custom Domain registration (.com, .pk, or .net) and 1 Full Year of High-Speed Cloud Hosting with free SSL security certificates.'
+      q: 'Is hosting included in the price?',
+      a: 'Yes! Every single plan — from our ₨20,000 Starter package to our Bespoke Enterprise tier — includes 1 Full Year of High-Speed Cloud Hosting with free auto-renewing SSL security certificates. You can easily connect your existing custom domain or we can assist you with domain DNS setup.'
     },
     {
       q: 'Do you build on WordPress or Webflow?',
@@ -26,7 +26,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
     },
     {
       q: 'How does pricing work?',
-      a: 'Every business has distinct scope requirements, page counts, and integrations. Our starting tiers are clearly published with 1 year free domain & hosting included. We provide a transparent, fixed-scope proposal after reviewing your exact requirements with zero hidden fees.'
+      a: 'Every business has distinct scope requirements, page counts, and integrations. Our starting tiers are clearly published with 1 year free cloud hosting and SSL included. We provide a transparent, fixed-scope proposal after reviewing your exact requirements with zero hidden fees.'
     },
     {
       q: 'What is included in Managed Cloud Hosting & SSL?',
@@ -83,10 +83,10 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
           <div className="space-y-2">
             <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              1 Year Free Domain & Hosting
+              1 Year Free Cloud Hosting &amp; SSL
             </div>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
-              Every plan includes 12 months of custom domain (.com, .pk, .net), high-speed cloud edge hosting, and free SSL.
+              Every plan includes 12 months of high-speed cloud edge hosting and automated SSL security certificates.
             </p>
           </div>
 

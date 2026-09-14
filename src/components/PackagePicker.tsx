@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { PLAN_TIERS, SERVICE_ADDONS } from '../data/studioData';
 import { PlanTier, ServiceAddon } from '../types';
-import { Check, ArrowRight, ShieldCheck, Sparkles, Clock, Layers, Gift, Globe, Server } from 'lucide-react';
+import { Check, ArrowRight, ShieldCheck, Sparkles, Clock, Layers, Gift, Globe, Server, CheckCircle2 } from 'lucide-react';
 
 interface PackagePickerProps {
   isDark: boolean;
@@ -37,7 +37,7 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
 
   return (
     <div className="w-full space-y-8">
-      {/* 1 Year Free Domain & Hosting Callout Banner */}
+      {/* 1 Year Free Cloud Hosting Callout Banner */}
       <div className={`rounded-2xl p-4 sm:p-5 border transition-all flex flex-col md:flex-row items-center justify-between gap-4 ${
         isDark 
           ? 'bg-gradient-to-r from-emerald-950/40 via-cyan-950/30 to-blue-950/40 border-emerald-500/30' 
@@ -50,29 +50,29 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-display font-extrabold text-sm sm:text-base text-emerald-600 dark:text-emerald-400">
-                1 Year Free Domain & High-Speed Cloud Hosting
+                1 Year Free High-Speed Cloud Hosting &amp; SSL
               </span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-emerald-500 text-slate-950 shadow-sm">
                 Included with Any Plan
               </span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-              Zero hidden setup charges. Every package comes with 12 months of custom domain (.com, .pk, or .net), SSL security certificate, and lightning-fast managed cloud hosting.
+              Zero hidden setup charges. Every package comes with 12 months of lightning-fast managed cloud hosting and auto-renewing SSL security certificates.
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 text-xs font-semibold shrink-0 text-slate-700 dark:text-slate-200">
           <span className="flex items-center gap-1">
-            <Globe className="w-3.5 h-3.5 text-cyan-500" /> Free Domain
+            <Server className="w-3.5 h-3.5 text-emerald-500" /> Free 1-Yr Hosting
           </span>
           <span>•</span>
           <span className="flex items-center gap-1">
-            <Server className="w-3.5 h-3.5 text-emerald-500" /> Free Hosting
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-500" /> Free SSL Security
           </span>
           <span>•</span>
           <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-500" /> Free SSL
+            <CheckCircle2 className="w-3.5 h-3.5 text-cyan-500" /> Edge CDN
           </span>
         </div>
       </div>

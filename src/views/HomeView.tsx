@@ -149,7 +149,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                <span>Free 1-Yr Domain &amp; SSL</span>
+                <span>Free 1-Yr Hosting &amp; SSL</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -245,7 +245,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Custom Websites &amp; Development Packages
             </h2>
             <p className="text-xs sm:text-sm mt-1 text-slate-500 dark:text-slate-400">
-              Every build includes 1 full year of free custom domain (.com, .pk, or .net) and 1 year of managed cloud hosting with SSL security.
+              Every build includes 1 full year of high-speed managed cloud hosting with automated SSL security.
             </p>
           </div>
 
@@ -301,7 +301,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                   <div className="mt-2 py-1 px-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-semibold text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3 h-3 shrink-0" />
-                    <span>Free 1-Yr Domain &amp; Cloud Hosting</span>
+                    <span>Free 1-Yr High-Speed Cloud Hosting</span>
                   </div>
 
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-2.5 leading-relaxed">
