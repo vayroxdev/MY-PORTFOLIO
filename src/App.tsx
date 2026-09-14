@@ -1,27 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { NavPage, Inquiry, ClientOrder, ClientReview } from './types';
 import { INITIAL_INQUIRIES, INITIAL_ORDERS, CLIENT_REVIEWS } from './data/studioData';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { StaffWarningModal } from './components/StaffWarningModal';
-import { SearchModal } from './components/SearchModal';
-import { CookieConsent } from './components/CookieConsent';
-import { AccessibilityModal } from './components/AccessibilityModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LanguageCode } from './data/i18n';
 import { applyPageSEO } from './utils/seoAndSecurity';
 
-// Views
+// HomeView is kept static for immediate First Paint
 import { HomeView } from './views/HomeView';
-import { ServicesView } from './views/ServicesView';
-import { WorkView } from './views/WorkView';
-import { AboutView } from './views/AboutView';
-import { ContactView } from './views/ContactView';
-import { PrivacyView } from './views/PrivacyView';
-import { TermsView } from './views/TermsView';
-import { StaffVaultView } from './views/StaffVaultView';
-import { ClientPortalView } from './views/ClientPortalView';
-import { NotFoundView } from './views/NotFoundView';
+
+// Code-split secondary views for ultra-fast mobile loading
+const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
+const WorkView = lazy(() => import('./views/WorkView').then(m => ({ default: m.WorkView })));
+const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
+const ContactView = lazy(() => import('./views/ContactView').then(m => ({ default: m.ContactView })));
+const PrivacyView = lazy(() => import('./views/PrivacyView').then(m => ({ default: m.PrivacyView })));
+const TermsView = lazy(() => import('./views/TermsView').then(m => ({ default: m.TermsView })));
+const StaffVaultView = lazy(() => import('./views/StaffVaultView').then(m => ({ default: m.StaffVaultView })));
+const ClientPortalView = lazy(() => import('./views/ClientPortalView').then(m => ({ default: m.ClientPortalView })));
+const NotFoundView = lazy(() => import('./views/NotFoundView').then(m => ({ default: m.NotFoundView })));
+
+// Code-split modals and non-critical components
+const StaffWarningModal = lazy(() => import('./components/StaffWarningModal').then(m => ({ default: m.StaffWarningModal })));
+const SearchModal = lazy(() => import('./components/SearchModal').then(m => ({ default: m.SearchModal })));
+const AccessibilityModal = lazy(() => import('./components/AccessibilityModal').then(m => ({ default: m.AccessibilityModal })));
+const CookieConsent = lazy(() => import('./components/CookieConsent').then(m => ({ default: m.CookieConsent })));
 
 // URL path to NavPage mapper
 const getPageFromPathname = (pathname: string): NavPage => {
@@ -53,14 +57,8 @@ export default function App() {
     return saved === 'light' ? 'light' : 'dark';
   });
 
-  // Language State (en, ur, ar, es, fr, de)
-  const [currentLanguage, setCurrentLanguage] = useState<LanguageCode>(() => {
-    const saved = localStorage.getItem('vayrox_language');
-    if (saved && ['en', 'ur', 'ar', 'es', 'fr', 'de'].includes(saved)) {
-      return saved as LanguageCode;
-    }
-    return 'en';
-  });
+  // Language: Focused, English-only user experience
+  const currentLanguage: LanguageCode = 'en';
 
   // Modal States
   const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
@@ -126,13 +124,29 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // Handle deep-linked section anchors (e.g., #services, #portfolio, #about) for Google sitelinks & bookmarks
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hash) {
+      setTimeout(() => {
+        const target = document.querySelector(window.location.hash);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 150);
+    }
+  }, []);
+
   // Sync Dynamic SEO (Title, Description, Canonical, Schema, OG, Twitter) on route change
   useEffect(() => {
     applyPageSEO(currentPage);
 
-    // Sync clean pushState URL if path changed
-    const targetPath = currentPage === 'home' ? '/' : `/${currentPage}`;
-    if (window.location.pathname !== targetPath) {
+    // Sync clean pushState URL if path changed without wiping valid section hash
+    const currentHash = window.location.hash;
+    const targetPath = currentPage === 'home' 
+      ? (currentHash ? `/${currentHash}` : '/') 
+      : `/${currentPage}`;
+
+    if (window.location.pathname !== (currentPage === 'home' ? '/' : `/${currentPage}`)) {
       window.history.pushState({ page: currentPage }, '', targetPath);
     }
   }, [currentPage]);
@@ -164,17 +178,13 @@ export default function App() {
     localStorage.setItem('vayrox_reviews', JSON.stringify(reviews));
   }, [reviews]);
 
-  // Language & Direction Sync
+  // Language & Direction Sync (English-only)
   useEffect(() => {
-    localStorage.setItem('vayrox_language', currentLanguage);
+    localStorage.setItem('vayrox_language', 'en');
     const root = document.documentElement;
-    if (currentLanguage === 'ar' || currentLanguage === 'ur') {
-      root.setAttribute('dir', 'rtl');
-    } else {
-      root.setAttribute('dir', 'ltr');
-    }
-    root.setAttribute('lang', currentLanguage);
-  }, [currentLanguage]);
+    root.setAttribute('dir', 'ltr');
+    root.setAttribute('lang', 'en');
+  }, []);
 
   // Sync theme with HTML class
   useEffect(() => {
@@ -280,39 +290,43 @@ export default function App() {
           isDark={isDark}
           onToggleTheme={toggleTheme}
           isStaffAuthenticated={isStaffAuthenticated}
-          currentLanguage={currentLanguage}
-          onSelectLanguage={setCurrentLanguage}
           onOpenStaffGate={handleOpenStaffGate}
           onOpenSearch={() => setIsSearchOpen(true)}
         />
 
-        {/* Staff Only Restrictive Warning Pop-up Modal */}
-        <StaffWarningModal
-          isOpen={isStaffModalOpen}
-          onClose={handleCloseStaffModal}
-          onConfirmStaff={handleConfirmStaffContinue}
-          isDark={isDark}
-          currentLanguage={currentLanguage}
-        />
+        {/* Modals wrapped in Suspense */}
+        <Suspense fallback={null}>
+          {isStaffModalOpen && (
+            <StaffWarningModal
+              isOpen={isStaffModalOpen}
+              onClose={handleCloseStaffModal}
+              onConfirmStaff={handleConfirmStaffContinue}
+              isDark={isDark}
+              currentLanguage={currentLanguage}
+            />
+          )}
 
-        {/* Global Site Search Modal (Item 47) */}
-        <SearchModal
-          isOpen={isSearchOpen}
-          onClose={() => setIsSearchOpen(false)}
-          onNavigate={handleNavigate}
-          isDark={isDark}
-        />
+          {isSearchOpen && (
+            <SearchModal
+              isOpen={isSearchOpen}
+              onClose={() => setIsSearchOpen(false)}
+              onNavigate={handleNavigate}
+              isDark={isDark}
+            />
+          )}
 
-        {/* Accessibility Statement Modal (Item 55) */}
-        <AccessibilityModal
-          isOpen={isAccessibilityOpen}
-          onClose={() => setIsAccessibilityOpen(false)}
-          isDark={isDark}
-        />
+          {isAccessibilityOpen && (
+            <AccessibilityModal
+              isOpen={isAccessibilityOpen}
+              onClose={() => setIsAccessibilityOpen(false)}
+              isDark={isDark}
+            />
+          )}
+        </Suspense>
 
         {/* Main Content Landmark with Skip-link anchor */}
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-          {currentPage === 'home' && (
+          {currentPage === 'home' ? (
             <HomeView 
               onNavigate={handleNavigate} 
               isDark={isDark} 
@@ -320,77 +334,86 @@ export default function App() {
               reviews={reviews}
               onAddReview={handleCreateReview}
             />
-          )}
+          ) : (
+            <Suspense fallback={
+              <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4 animate-pulse">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-blue-500/20">
+                  V
+                </div>
+                <div className="h-3 w-32 bg-slate-300 dark:bg-slate-700 rounded-full" />
+              </div>
+            }>
+              {currentPage === 'services' && (
+                <ServicesView
+                  onNavigate={handleNavigate}
+                  isDark={isDark}
+                  onSelectPlanAndNavigate={handleSelectPlanAndNavigate}
+                />
+              )}
 
-          {currentPage === 'services' && (
-            <ServicesView
-              onNavigate={handleNavigate}
-              isDark={isDark}
-              onSelectPlanAndNavigate={handleSelectPlanAndNavigate}
-            />
-          )}
+              {currentPage === 'work' && (
+                <WorkView onNavigate={handleNavigate} isDark={isDark} />
+              )}
 
-          {currentPage === 'work' && (
-            <WorkView onNavigate={handleNavigate} isDark={isDark} />
-          )}
+              {currentPage === 'about' && (
+                <AboutView onNavigate={handleNavigate} isDark={isDark} />
+              )}
 
-          {currentPage === 'about' && (
-            <AboutView onNavigate={handleNavigate} isDark={isDark} />
-          )}
+              {currentPage === 'contact' && (
+                <ContactView
+                  onNavigate={handleNavigate}
+                  isDark={isDark}
+                  prefilledPlan={prefilledPlan}
+                  prefilledAddons={prefilledAddons}
+                  onAddInquiry={handleAddInquiry}
+                  onAddOrder={handleAddOrder}
+                />
+              )}
 
-          {currentPage === 'contact' && (
-            <ContactView
-              onNavigate={handleNavigate}
-              isDark={isDark}
-              prefilledPlan={prefilledPlan}
-              prefilledAddons={prefilledAddons}
-              onAddInquiry={handleAddInquiry}
-              onAddOrder={handleAddOrder}
-            />
-          )}
+              {currentPage === 'privacy' && (
+                <PrivacyView onNavigate={handleNavigate} isDark={isDark} />
+              )}
 
-          {currentPage === 'privacy' && (
-            <PrivacyView onNavigate={handleNavigate} isDark={isDark} />
-          )}
+              {currentPage === 'terms' && (
+                <TermsView onNavigate={handleNavigate} isDark={isDark} />
+              )}
 
-          {currentPage === 'terms' && (
-            <TermsView onNavigate={handleNavigate} isDark={isDark} />
-          )}
+              {(currentPage === 'staff' || currentPage === 'vault') && (
+                <StaffVaultView
+                  onNavigate={handleNavigate}
+                  isDark={isDark}
+                  isAuthenticated={isStaffAuthenticated}
+                  onSetAuthenticated={setIsStaffAuthenticated}
+                  inquiries={inquiries}
+                  onUpdateInquiryStatus={handleUpdateInquiryStatus}
+                  onDeleteInquiry={handleDeleteInquiry}
+                  orders={orders}
+                  onUpdateOrderStatus={handleUpdateOrderStatus}
+                  onDeleteOrder={handleDeleteOrder}
+                  reviews={reviews}
+                  onAddReview={handleCreateReview}
+                  onUpdateReviewStatus={handleUpdateReviewStatus}
+                  onDeleteReview={handleDeleteReview}
+                />
+              )}
 
-          {(currentPage === 'staff' || currentPage === 'vault') && (
-            <StaffVaultView
-              onNavigate={handleNavigate}
-              isDark={isDark}
-              isAuthenticated={isStaffAuthenticated}
-              onSetAuthenticated={setIsStaffAuthenticated}
-              inquiries={inquiries}
-              onUpdateInquiryStatus={handleUpdateInquiryStatus}
-              onDeleteInquiry={handleDeleteInquiry}
-              orders={orders}
-              onUpdateOrderStatus={handleUpdateOrderStatus}
-              onDeleteOrder={handleDeleteOrder}
-              reviews={reviews}
-              onAddReview={handleCreateReview}
-              onUpdateReviewStatus={handleUpdateReviewStatus}
-              onDeleteReview={handleDeleteReview}
-            />
-          )}
+              {currentPage === 'portal' && (
+                <ClientPortalView
+                  onNavigate={handleNavigate}
+                  isDark={isDark}
+                  orders={orders}
+                  onAddReview={handleCreateReview}
+                />
+              )}
 
-          {currentPage === 'portal' && (
-            <ClientPortalView
-              onNavigate={handleNavigate}
-              isDark={isDark}
-              orders={orders}
-              onAddReview={handleCreateReview}
-            />
-          )}
-
-          {currentPage === 'not-found' && (
-            <NotFoundView
-              onNavigate={handleNavigate}
-              isDark={isDark}
-              onOpenSearch={() => setIsSearchOpen(true)}
-            />
+              {currentPage === 'not-found' && (
+                <NotFoundView
+                  onNavigate={handleNavigate}
+                  isDark={isDark}
+                  onOpenSearch={() => setIsSearchOpen(true)}
+                />
+              )}
+            </Suspense>
           )}
         </main>
 
@@ -402,10 +425,12 @@ export default function App() {
         />
 
         {/* GDPR/CCPA Compliant Cookie Consent Banner (Item 53) */}
-        <CookieConsent
-          isDark={isDark}
-          onOpenPrivacy={() => handleNavigate('privacy')}
-        />
+        <Suspense fallback={null}>
+          <CookieConsent
+            isDark={isDark}
+            onOpenPrivacy={() => handleNavigate('privacy')}
+          />
+        </Suspense>
       </div>
     </ErrorBoundary>
   );

@@ -6,7 +6,9 @@
     <meta name="google-site-verification" content="WM9njjDxx23NhRCft-hLdU4QTooQ908KlJsBCsOYpIU" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-ancestors 'self' https://ai.studio https://*.google.com; form-action 'self' https://wa.me; base-uri 'self'; object-src 'none';" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=(), payment=(), usb=(), sync-xhr=()" />
 
     <!-- Google Search Console Verification -->
     <meta name="google-site-verification" content="WM9njjDxx23NhRCft-hLdU4QTooQ908KlJsBCsOYpIU" />
@@ -16,22 +18,13 @@
     <link rel="shortcut icon" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="canonical" href="https://vayroxdevelopment.com/" />
+    <link rel="canonical" href="https://vayrox.netlify.app/" />
 
-    <!-- Multilingual Hreflang Alternate Tags -->
-    <link rel="alternate" hreflang="x-default" href="https://vayroxdevelopment.com/" />
-    <link rel="alternate" hreflang="en" href="https://vayroxdevelopment.com/" />
-    <link rel="alternate" hreflang="ur" href="https://vayroxdevelopment.com/" />
-    <link rel="alternate" hreflang="ar" href="https://vayroxdevelopment.com/" />
-    <link rel="alternate" hreflang="es" href="https://vayroxdevelopment.com/" />
-    <link rel="alternate" hreflang="fr" href="https://vayroxdevelopment.com/" />
-    <link rel="alternate" hreflang="de" href="https://vayroxdevelopment.com/" />
-
-    <!-- Primary Search Engine Meta Tags (50-60 char title, 150-160 char description) -->
-    <title>Vayrox Development — Custom Websites &amp; Full-Stack Web Studio</title>
-    <meta name="title" content="Vayrox Development — Custom Websites &amp; Full-Stack Web Studio" />
-    <meta name="description" content="Custom full-stack web studio founded by Huzaif &amp; Muhammad. Handcrafted, high-speed websites with 1 year free domain &amp; hosting, built-in admin panels, and automations." />
-    <meta name="keywords" content="Vayrox Development, web development studio, custom website, Huzaif and Muhammad, full stack web development, SEO services, Meta Ads, cloud hosting, bespoke web design, React developer, TypeScript developer, fast websites" />
+    <!-- Primary Search Engine Meta Tags (Exact Match for Google Search Console & Sitelinks) -->
+    <title>Vayrox Development — Custom Websites &amp; Web Studio</title>
+    <meta name="title" content="Vayrox Development — Custom Websites &amp; Web Studio" />
+    <meta name="description" content="Official website of Vayrox Development, founded by Huzaif &amp; Muhammad. Crafting custom websites, bespoke web platforms, admin panels, and automations." />
+    <meta name="keywords" content="Vayrox Development, Vayrox, Vayrox Develop, custom websites, web studio, Huzaif, Muhammad, web apps, admin panels, workflow automation, React, TypeScript" />
     <meta name="author" content="Huzaif &amp; Muhammad — Vayrox Development" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -46,41 +39,50 @@
 
     <!-- Open Graph / Facebook / LinkedIn / WhatsApp -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://vayroxdevelopment.com/" />
-    <meta property="og:title" content="Vayrox Development — Custom Websites &amp; Full-Stack Web Studio" />
-    <meta property="og:description" content="Custom web studio founded by Huzaif &amp; Muhammad. Handcrafted, high-speed websites with 1 year free domain &amp; hosting, built-in admin panels, and n8n automations." />
-    <meta property="og:image" content="https://vayroxdevelopment.com/favicon.svg" />
+    <meta property="og:url" content="https://vayrox.netlify.app/" />
+    <meta property="og:title" content="Vayrox Development — Custom Websites &amp; Web Studio" />
+    <meta property="og:description" content="Official website of Vayrox Development, founded by Huzaif &amp; Muhammad. Crafting custom websites, bespoke web platforms, admin panels, and automations." />
+    <meta property="og:image" content="https://vayrox.netlify.app/favicon.svg" />
     <meta property="og:site_name" content="Vayrox Development" />
     <meta property="og:locale" content="en_US" />
 
     <!-- Twitter Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://vayroxdevelopment.com/" />
-    <meta name="twitter:title" content="Vayrox Development — Custom Websites &amp; Full-Stack Web Studio" />
-    <meta name="twitter:description" content="Custom-built websites, SEO optimization, and cloud architecture by Huzaif &amp; Muhammad." />
-    <meta name="twitter:image" content="https://vayroxdevelopment.com/favicon.svg" />
+    <meta name="twitter:url" content="https://vayrox.netlify.app/" />
+    <meta name="twitter:title" content="Vayrox Development — Custom Websites &amp; Web Studio" />
+    <meta name="twitter:description" content="Official website of Vayrox Development, founded by Huzaif &amp; Muhammad. Crafting custom websites, bespoke web platforms, admin panels, and automations." />
+    <meta name="twitter:image" content="https://vayrox.netlify.app/favicon.svg" />
 
-    <!-- Google Structured Data (JSON-LD) for Search Engine Rich Snippets -->
+    <!-- 1. Exact Google WebSite Structured Data (Schema.org) for Site Name & Logo Cross-Referencing -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Vayrox Development",
+      "alternateName": ["Vayrox", "Vayrox Develop"],
+      "url": "https://vayrox.netlify.app/",
+      "logo": "https://netlify.app"
+    }
+    </script>
+
+    <!-- 2. ProfessionalService & Offer Catalog Structured Data (Remote Service-Area Entity) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "ProfessionalService",
-          "@id": "https://vayroxdevelopment.com/#organization",
+          "@id": "https://vayrox.netlify.app/#organization",
           "name": "Vayrox Development",
-          "url": "https://vayroxdevelopment.com/",
-          "logo": "https://vayroxdevelopment.com/favicon.svg",
-          "image": "https://vayroxdevelopment.com/favicon.svg",
-          "description": "Bespoke full-stack web studio crafting high-performance websites from scratch with integrated SEO, meta ads, cloud hosting, and workflow automation.",
+          "alternateName": ["Vayrox", "Vayrox Develop"],
+          "url": "https://vayrox.netlify.app/",
+          "logo": "https://netlify.app",
+          "image": "https://vayrox.netlify.app/favicon.svg",
+          "description": "Custom websites and full-stack web studio founded by Huzaif & Muhammad. Crafting fast websites, bespoke admin portals, 3D graphics, and workflow automations.",
           "email": "vayroxdevolopment@gmail.com",
           "telephone": "+92-327-8280873",
           "priceRange": "₨20,000 - ₨120,000+",
-          "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Islamabad / Rawalpindi",
-            "addressCountry": "PK"
-          },
+          "areaServed": "Worldwide",
           "founder": [
             {
               "@type": "Person",
@@ -94,19 +96,19 @@
             }
           ],
           "knowsAbout": [
-            "Web Development",
+            "Custom Websites",
+            "Web Studio",
             "Custom Admin Panels",
             "n8n Workflow Automation",
             "Interactive 3D WebGL",
             "React & TypeScript",
-            "Local SEO & Google Indexing",
-            "Meta Ads & Google Analytics",
+            "Technical SEO & Google Indexing",
             "Cloud Hosting & SSL",
             "Mobile-First Responsive Design"
           ],
           "hasOfferCatalog": {
             "@type": "OfferCatalog",
-            "name": "Web Development Packages",
+            "name": "Custom Websites & Development Packages",
             "itemListElement": [
               {
                 "@type": "Offer",
@@ -152,17 +154,8 @@
           }
         },
         {
-          "@type": "WebSite",
-          "@id": "https://vayroxdevelopment.com/#website",
-          "url": "https://vayroxdevelopment.com/",
-          "name": "Vayrox Development",
-          "publisher": {
-            "@id": "https://vayroxdevelopment.com/#organization"
-          }
-        },
-        {
           "@type": "FAQPage",
-          "@id": "https://vayroxdevelopment.com/#faq",
+          "@id": "https://vayrox.netlify.app/#faq",
           "mainEntity": [
             {
               "@type": "Question",
@@ -194,8 +187,24 @@
     }
     </script>
 
-    <!-- Google Analytics 4 (GA4) Tag Loader -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VAYROXDEV1"></script>
+    <!-- DNS Prefetch and Preconnect for External Resources -->
+    <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- Google Fonts with Non-Blocking Stylesheet for instant Mobile FCP -->
+    <link 
+      rel="stylesheet" 
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" 
+      media="print" 
+      onload="this.media='all'" 
+    />
+    <noscript>
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+    </noscript>
+
+    <!-- Google Analytics 4 (GA4) Tag Loader (Deferred for zero main-thread blockage) -->
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -204,12 +213,22 @@
         page_path: window.location.pathname,
         send_page_view: true
       });
-    </script>
 
-    <!-- Google Fonts with display=swap for zero Core Web Vitals CLS -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+      // Load GA4 script on idle to maintain 95+ mobile performance score
+      if (typeof window !== 'undefined') {
+        const loadGA = function() {
+          const s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-VAYROXDEV1';
+          document.head.appendChild(s);
+        };
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(loadGA, { timeout: 2500 });
+        } else {
+          setTimeout(loadGA, 1500);
+        }
+      }
+    </script>
   </head>
   <body class="bg-slate-50 dark:bg-[#070C18] text-slate-900 dark:text-slate-100 antialiased selection:bg-cyan-500 selection:text-white overflow-x-hidden">
     <div id="root"></div>

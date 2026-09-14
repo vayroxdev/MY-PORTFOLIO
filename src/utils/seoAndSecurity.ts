@@ -119,7 +119,7 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   }
 };
 
-const BASE_URL = 'https://vayroxdevelopment.com';
+const BASE_URL = 'https://vayrox.netlify.app';
 
 /**
  * Dynamically updates document title, meta description, OG tags, Twitter Cards,

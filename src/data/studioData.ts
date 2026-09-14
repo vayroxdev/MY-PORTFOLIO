@@ -3,12 +3,12 @@ import { PlanTier, ServiceAddon, Founder, Inquiry, ClientReview, ClientOrder } f
 export const STUDIO_INFO = {
   name: 'Vayrox Development',
   shortName: 'VAYROX',
-  tagline: 'We build custom, fast websites for businesses and startups — complete with your own Admin Panel, 3D animations, and WhatsApp automations.',
+  tagline: 'Official portfolio of Huzaif & Muhammad. We craft custom web applications, bespoke admin panels, 3D interactive graphics, and business automations.',
   email: 'vayroxdevolopment@gmail.com',
   phone: '03278280873',
   phoneFormatted: '0327 8280873',
   phoneInternational: '+92 327 8280873',
-  whatsappUrl: 'https://wa.me/923278280873?text=Hello%20Huzaif%20and%20Muhammad,%20I%20am%20interested%20in%20building%20a%20website%20with%20Vayrox%20Development.',
+  whatsappUrl: 'https://wa.me/923278280873?text=Hello%20Huzaif%20and%20Muhammad,%20I%20saw%20your%20portfolio%20and%20I%20am%20interested%20in%20working%20with%20Vayrox%20Development.',
   notificationReceiver: 'vayroxdevolopment@gmail.com',
   clientLanguages: 'English, Urdu, and Arabic',
   rating: '4.9/5',
@@ -43,13 +43,13 @@ export const FOUNDERS: Founder[] = [
 export const PLAN_TIERS: PlanTier[] = [
   {
     id: 'starter',
-    name: 'Starter Website + Admin Panel',
-    tagline: 'Clean Website + Message Dashboard',
+    name: 'Starter Web App + Admin Panel',
+    tagline: 'High-Speed Web Platform + Inquiries Dashboard',
     priceUSD: '$70',
     pricePKR: '₨20,000',
-    description: 'Fast, mobile-friendly website for local shops, clinics, and businesses, with your own Admin Panel to read customer messages.',
+    description: 'Fast, mobile-optimized digital platform for local businesses, shops, and founders, with your own custom Admin Panel to manage customer inquiries.',
     turnaround: '3–5 Days',
-    bestFor: 'Local businesses, shops, clinics, and freelancers who want a professional website and more clients',
+    bestFor: 'Local businesses, brands, clinics, and professionals seeking a high-performance presence and client management system',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
@@ -57,7 +57,7 @@ export const PLAN_TIERS: PlanTier[] = [
       'Custom Admin Panel to view and manage customer messages',
       'Direct WhatsApp chat & Click-to-Call buttons',
       'Easy contact form with instant notifications',
-      'Google Maps location embed & local search tags',
+      'Technical SEO tags, schema markup & fast search indexing',
       'Fast loading speed with zero template lag'
     ]
   },
@@ -68,7 +68,7 @@ export const PLAN_TIERS: PlanTier[] = [
     badge: 'Popular',
     priceUSD: '$125',
     pricePKR: '₨35,000',
-    description: 'Stand out from competitors with 3D graphics, smooth animations, an Admin Dashboard, and Google & Facebook ad tracking.',
+    description: 'Stand out from competitors with 3D WebGL graphics, smooth animations, an Admin Dashboard, and Google & Facebook ad tracking.',
     turnaround: '5–8 Days',
     bestFor: 'Modern brands and companies looking to impress visitors and track advertising results',
     features: [
@@ -88,9 +88,9 @@ export const PLAN_TIERS: PlanTier[] = [
     badge: 'Best Value',
     priceUSD: '$180',
     pricePKR: '₨50,000',
-    description: 'Complete business website with automation. When a customer fills out a form, you instantly get a WhatsApp alert and a new row in your Google Sheet.',
+    description: 'Complete digital platform with intelligent automation. When a customer fills out a form, you instantly get a WhatsApp alert and a new row in your Google Sheet.',
     turnaround: '7–10 Days',
-    bestFor: 'Growing businesses that want instant customer alerts without manual data entry',
+    bestFor: 'Growing businesses and startups that want instant customer alerts without manual data entry',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
@@ -104,14 +104,14 @@ export const PLAN_TIERS: PlanTier[] = [
   },
   {
     id: 'pro',
-    name: 'Custom Web Application',
-    tagline: 'Tailor-Made Features & Multi-User Dashboards',
+    name: 'Custom Web Application & Enterprise Suite',
+    tagline: 'Tailor-Made Systems & Multi-User Dashboards',
     badge: 'Enterprise',
     priceUSD: '$270+',
     pricePKR: '₨75,000+',
-    description: 'Custom-built web platforms with user logins, custom databases, and automated business workflows made to your exact requirements.',
+    description: 'Custom-engineered web platforms with user accounts, custom database architectures, external APIs, and automated business workflows made to your exact specifications.',
     turnaround: '10–15 Days',
-    bestFor: 'Custom web software, startups, and multi-branch companies with unique needs',
+    bestFor: 'Custom SaaS, startups, and companies needing bespoke software and automations',
     features: [
       'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',

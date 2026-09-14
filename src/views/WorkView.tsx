@@ -56,7 +56,7 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate, isDark }) => {
   return (
     <div className="w-full">
       <Breadcrumbs
-        items={[{ name: 'Work Showcase & Pipelines', page: 'work' }]}
+        items={[{ name: 'Portfolio & Projects', page: 'work' }]}
         onNavigate={onNavigate}
         isDark={isDark}
       />
@@ -66,17 +66,17 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate, isDark }) => {
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
           <Layers className="w-3.5 h-3.5" />
-          Active Engineering Portfolio
+          Active Developer Portfolio
         </span>
         <h1 className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight ${
           isDark ? 'text-white' : 'text-slate-900'
         }`}>
-          Recent Builds & Staging Pipelines
+          Recent Builds & Engineering Portfolio
         </h1>
         <p className={`text-xs sm:text-sm leading-relaxed ${
           isDark ? 'text-slate-300' : 'text-slate-600'
         }`}>
-          Real websites built from scratch by Huzaif and Muhammad for local businesses, shops, and modern ventures.
+          Custom web applications, bespoke dashboards, and automated systems built from scratch by Huzaif and Muhammad.
         </p>
       </div>
 
@@ -161,7 +161,7 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate, isDark }) => {
             Live Case Studies & Staging Domains
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto leading-relaxed">
-            We are actively completing live builds for clients. Once client staging and public launch milestones wrap up, direct live URLs will be attached here. Want to see a custom live demo for your local business?
+            We are actively completing production builds and client deployments. Want to discuss a custom demo or explore tailored architecture for your project?
           </p>
         </div>
 

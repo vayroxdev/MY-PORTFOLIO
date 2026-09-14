@@ -1,0 +1,24 @@
+# ==============================================================================
+# Robot.txt / Robots.txt for Vayrox Development Studio
+# Official URL: https://vayrox.netlify.app
+# Maintained by Founders: Huzaif & Muhammad
+# ==============================================================================
+
+User-agent: *
+Allow: /
+Allow: /services
+Allow: /work
+Allow: /about
+Allow: /contact
+Allow: /portal
+Allow: /privacy
+Allow: /terms
+Allow: /favicon.svg
+Allow: /manifest.json
+Allow: /sitemap.xml
+Disallow: /staff
+Disallow: /vault
+Disallow: /api/
+
+Sitemap: https://vayrox.netlify.app/sitemap.xml
+Host: https://vayrox.netlify.app

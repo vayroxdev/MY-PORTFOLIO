@@ -1,53 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <!-- Core Homepage URL -->
   <url>
-    <loc>https://vayroxdevelopment.com/</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
+  <!-- Services & Development Packages -->
   <url>
-    <loc>https://vayroxdevelopment.com/services</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/services</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  <!-- Portfolio Showcase & Builds -->
   <url>
-    <loc>https://vayroxdevelopment.com/work</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/work</loc>
+    <lastmod>2026-09-14</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <!-- About Founders Huzaif & Muhammad -->
+  <url>
+    <loc>https://vayrox.netlify.app/about</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
+  <!-- Customer Care & Orders -->
   <url>
-    <loc>https://vayroxdevelopment.com/about</loc>
-    <lastmod>2026-09-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://vayroxdevelopment.com/portal</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/portal</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>daily</changefreq>
-    <priority>0.9</priority>
+    <priority>0.8</priority>
   </url>
+  <!-- Contact & Consultation -->
   <url>
-    <loc>https://vayroxdevelopment.com/contact</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/contact</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
+  <!-- Legal & Terms -->
   <url>
-    <loc>https://vayroxdevelopment.com/privacy</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/privacy</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
-    <loc>https://vayroxdevelopment.com/terms</loc>
-    <lastmod>2026-09-12</lastmod>
+    <loc>https://vayrox.netlify.app/terms</loc>
+    <lastmod>2026-09-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
 </urlset>
-
