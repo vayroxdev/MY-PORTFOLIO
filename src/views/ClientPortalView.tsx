@@ -68,7 +68,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     { key: 'quote_generated', label: '1. Official Quote Generated', desc: 'Scope analyzed & price ticket issued' },
     { key: 'order_confirmed', label: '2. Specification Approved', desc: 'Technical stack & wireframes locked' },
     { key: 'in_development', label: '3. Handcrafted Development', desc: 'React, Tailwind & 3D WebGL build' },
-    { key: 'testing_and_hosting', label: '4. Cloud Hosting & SSL Deployment', desc: 'Configuring 1-yr free hosting & edge CDN' },
+    { key: 'testing_and_hosting', label: '4. Domain, SSL & Cloud Hosting', desc: 'Configuring 1-yr free domain & edge CDN' },
     { key: 'completed', label: '5. Handover & Admin Panel Ready', desc: 'Live deployment & credentials transferred' }
   ];
 
@@ -346,11 +346,11 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
                   </span>
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>1 Full Year High-Speed Cloud Edge Hosting</span>
+                    <span>1 Full Year Free Custom Domain (.com / .pk / .net)</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>Auto-Renewing SSL Security Certificate</span>
+                    <span>1 Full Year Cloud Edge Hosting & Auto SSL</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

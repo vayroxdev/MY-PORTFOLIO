@@ -89,7 +89,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isDark, onOpenAccess
                   onClick={() => onNavigate('work')}
                   className="hover:text-cyan-500 transition-colors cursor-pointer"
                 >
-                  Work Showcase
+                  My Projects
                 </button>
               </li>
               <li>

@@ -148,7 +148,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
         pricePKR: pkr,
         scopeDetails: cleanMessage,
         freeHostingIncluded: true,
-        domainIncluded: false
+        domainIncluded: true
       };
 
       if (onAddOrder) {
@@ -377,7 +377,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                       <span className="text-emerald-400 font-semibold">Included Free</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">SSL Security Certificate:</span>
+                      <span className="text-slate-400">Complimentary 1-Yr Domain:</span>
                       <span className="text-emerald-400 font-semibold">Included Free</span>
                     </div>
                   </div>
@@ -538,7 +538,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                     Select Desired Package
                   </label>
                   <span className="text-[11px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                    🎁 Free 1-Yr Cloud Hosting &amp; SSL included
+                    🎁 Free 1-Yr Domain & Hosting included
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">

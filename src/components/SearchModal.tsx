@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, ArrowRight, FileText, Layers, Sparkles, FolderKanban, HelpCircle } from 'lucide-react';
 import { NavPage } from '../types';
-import { PLAN_TIERS, SERVICE_ADDONS, PORTFOLIO_PROJECTS, STUDIO_FAQS } from '../data/studioData';
+import { PLAN_TIERS, SERVICE_ADDONS, MY_WEBSITES_AND_PROJECTS, STUDIO_FAQS } from '../data/studioData';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -12,7 +12,7 @@ interface SearchModalProps {
 
 interface SearchResultItem {
   id: string;
-  category: 'Page' | 'Service Package' | 'Add-on' | 'Portfolio Project' | 'FAQ';
+  category: 'Page' | 'Service Package' | 'Add-on' | 'Website Project' | 'FAQ';
   title: string;
   description: string;
   targetPage: NavPage;
@@ -53,12 +53,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
   const index: SearchResultItem[] = [
     // Main Pages
     { id: 'page-home', category: 'Page', title: 'Home Overview', description: 'Studio introduction, 3D hero canvas, quick pricing banner, and client reviews.', targetPage: 'home' },
-    { id: 'page-services', category: 'Page', title: 'Services & Pricing Plans', description: 'Modular tiers starting at ₨20,000 with 1-year free cloud hosting & SSL.', targetPage: 'services' },
-    { id: 'page-work', category: 'Page', title: 'Client Portfolio & Case Studies', description: 'Production web projects, e-commerce storefronts, and interactive 3D sites.', targetPage: 'work' },
+    { id: 'page-services', category: 'Page', title: 'Services & Pricing Plans', description: 'Modular tiers starting at ₨20,000 with 1-year free domain & hosting.', targetPage: 'services' },
+    { id: 'page-work', category: 'Page', title: 'My Projects & Real Websites', description: 'Live production websites: Irfan Construction, Spicy Corner, and AM Wear.', targetPage: 'work' },
     { id: 'page-about', category: 'Page', title: 'About Founders (Huzaif & Muhammad)', description: 'Full-stack engineering focus, technical pillars, and founder bios.', targetPage: 'about' },
     { id: 'page-contact', category: 'Page', title: 'Start a Project / Contact Form', description: 'Request a free scoping estimate or custom quote with 24-hour turnaround.', targetPage: 'contact' },
     { id: 'page-privacy', category: 'Page', title: 'Privacy & Data Governance Policy', description: 'Client code ownership, confidentiality agreements, and zero-leakage guarantee.', targetPage: 'privacy' },
-    { id: 'page-terms', category: 'Page', title: 'Terms of Service & Deliverables', description: 'Client agreement, 1-year free cloud hosting terms, and warranties.', targetPage: 'terms' },
+    { id: 'page-terms', category: 'Page', title: 'Terms of Service & Deliverables', description: 'Client agreement, 1-year free domain and cloud hosting terms, and warranties.', targetPage: 'terms' },
 
     // Plan Tiers
     ...PLAN_TIERS.map((tier) => ({
@@ -78,12 +78,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
       targetPage: 'services' as NavPage
     })),
 
-    // Portfolio Projects
-    ...PORTFOLIO_PROJECTS.map((proj) => ({
+    // Website Projects
+    ...MY_WEBSITES_AND_PROJECTS.map((proj) => ({
       id: `proj-${proj.id}`,
-      category: 'Portfolio Project' as const,
-      title: proj.title,
-      description: `${proj.category} • Tech stack: ${proj.techStack.join(', ')}`,
+      category: 'Website Project' as const,
+      title: `${proj.name} (${proj.url})`,
+      description: `${proj.category} • ${proj.description} • Stack: ${proj.techStack.join(', ')}`,
       targetPage: 'work' as NavPage
     })),
 

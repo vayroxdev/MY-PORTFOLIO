@@ -1176,11 +1176,11 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                     <span>·</span>
                     <span className="text-slate-500">28 client reviews</span>
                     <span>·</span>
-                    <span className="text-emerald-700 font-semibold">Free 1-Yr Cloud Hosting Included</span>
+                    <span className="text-emerald-700 font-semibold">Free 1-Yr Domain & Hosting Included</span>
                   </div>
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Custom high-performance web applications, responsive corporate websites, and cloud portals engineered by Huzaif & Muhammad. Direct WhatsApp support, transparent pricing, and 1-year free cloud hosting with SSL.
+                    Custom high-performance web applications, responsive corporate websites, and cloud portals engineered by Huzaif & Muhammad. Direct WhatsApp support, transparent pricing, 1-year free cloud hosting, and free .com domain.
                   </p>
 
                   <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-100 text-xs">

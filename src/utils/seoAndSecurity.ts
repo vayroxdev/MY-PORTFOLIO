@@ -12,14 +12,14 @@ export interface PageMeta {
 export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   home: {
     title: 'Vayrox Development — Custom Websites & Web Studio',
-    description: 'Bespoke full-stack web studio founded by Huzaif & Muhammad. Handcrafted fast websites with 1 year free cloud hosting, SSL, admin panels, and automations.',
+    description: 'Bespoke full-stack web studio founded by Huzaif & Muhammad. Handcrafted fast websites with 1 year free domain, cloud hosting, admin panels, and automations.',
     canonicalPath: '/',
     ogType: 'website',
     breadcrumbs: [{ name: 'Home', path: '/' }]
   },
   services: {
     title: 'Web Development Pricing & Packages | Vayrox Studio',
-    description: 'Explore modular website tiers from ₨20,000 with custom frontend, inquiry admin panel, SEO setup, and free 1-year high-speed cloud hosting and SSL.',
+    description: 'Explore modular website tiers from ₨20,000 with custom frontend, inquiry admin panel, SEO setup, and free 1-year custom domain and high-speed cloud hosting.',
     canonicalPath: '/services',
     ogType: 'website',
     breadcrumbs: [
@@ -28,13 +28,13 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
     ]
   },
   work: {
-    title: 'Client Website Portfolio & Projects | Vayrox Studio',
-    description: 'Browse production websites crafted by Huzaif & Muhammad. Live client portals, e-commerce storefronts, 3D interactive visuals, and custom business software.',
+    title: 'My Websites & Projects | Vayrox Development',
+    description: 'Browse production websites crafted by Huzaif & Muhammad: Irfan Construction, Spicy Corner, and AM Wear with live interactive links and custom architectures.',
     canonicalPath: '/work',
     ogType: 'website',
     breadcrumbs: [
       { name: 'Home', path: '/' },
-      { name: 'Portfolio', path: '/work' }
+      { name: 'My Projects', path: '/work' }
     ]
   },
   about: {
@@ -49,7 +49,7 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   },
   contact: {
     title: 'Start Your Website Project | Vayrox Development',
-    description: 'Request a project quote or consultation with Huzaif & Muhammad. Guaranteed 24-hour response, transparent pricing, and free 1-year cloud hosting & SSL included.',
+    description: 'Request a project quote or consultation with Huzaif & Muhammad. Guaranteed 24-hour response, transparent pricing, and free 1-year domain and hosting included.',
     canonicalPath: '/contact',
     ogType: 'website',
     breadcrumbs: [
@@ -69,7 +69,7 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   },
   terms: {
     title: 'Terms of Service & Client Contract | Vayrox Studio',
-    description: 'Review terms of service, milestone deliverables, 1-year free cloud hosting terms, payment schedules, and bug-fix warranty for Vayrox projects.',
+    description: 'Review terms of service, milestone deliverables, 1-year free domain and cloud hosting terms, payment schedules, and bug-fix warranty for Vayrox projects.',
     canonicalPath: '/terms',
     ogType: 'website',
     breadcrumbs: [

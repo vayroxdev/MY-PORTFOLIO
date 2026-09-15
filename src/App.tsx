@@ -140,13 +140,10 @@ export default function App() {
   useEffect(() => {
     applyPageSEO(currentPage);
 
-    // Sync clean pushState URL if path changed without wiping valid section hash
-    const currentHash = window.location.hash;
-    const targetPath = currentPage === 'home' 
-      ? (currentHash ? `/${currentHash}` : '/') 
-      : `/${currentPage}`;
+    // Sync clean pushState URL for multi-page routing
+    const targetPath = currentPage === 'home' ? '/' : `/${currentPage}`;
 
-    if (window.location.pathname !== (currentPage === 'home' ? '/' : `/${currentPage}`)) {
+    if (window.location.pathname !== targetPath) {
       window.history.pushState({ page: currentPage }, '', targetPath);
     }
   }, [currentPage]);

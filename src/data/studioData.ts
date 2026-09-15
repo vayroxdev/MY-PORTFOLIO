@@ -51,6 +51,7 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '3–5 Days',
     bestFor: 'Local businesses, brands, clinics, and professionals seeking a high-performance presence and client management system',
     features: [
+      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Mobile, Tablet, and Desktop responsive design',
       'Custom Admin Panel to view and manage customer messages',
@@ -71,6 +72,7 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '5–8 Days',
     bestFor: 'Modern brands and companies looking to impress visitors and track advertising results',
     features: [
+      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Everything in Starter Plan included',
       'Interactive 3D graphics & smooth animations',
@@ -90,6 +92,7 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '7–10 Days',
     bestFor: 'Growing businesses and startups that want instant customer alerts without manual data entry',
     features: [
+      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Everything in Interactive 3D Plan included',
       'Instant WhatsApp & Email alerts when a customer contacts you',
@@ -110,6 +113,7 @@ export const PLAN_TIERS: PlanTier[] = [
     turnaround: '10–15 Days',
     bestFor: 'Custom SaaS, startups, and companies needing bespoke software and automations',
     features: [
+      'FREE 1 Year Custom Domain (.com / .pk / .net)',
       'FREE 1 Year Fast Cloud Hosting & SSL Security',
       'Everything in Business Suite Plan included',
       'Custom database & API connections',
@@ -217,7 +221,7 @@ export const INITIAL_ORDERS: ClientOrder[] = [
     createdAt: '2026-09-09 10:15',
     status: 'in_development',
     freeHostingIncluded: true,
-    domainIncluded: false
+    domainIncluded: true
   },
   {
     id: 'VYX-ORD-8834',
@@ -232,7 +236,7 @@ export const INITIAL_ORDERS: ClientOrder[] = [
     createdAt: '2026-09-05 14:00',
     status: 'completed',
     freeHostingIncluded: true,
-    domainIncluded: false
+    domainIncluded: true
   }
 ];
 
@@ -279,34 +283,102 @@ export const CLIENT_REVIEWS: ClientReview[] = [
   }
 ];
 
-export const PORTFOLIO_PROJECTS = [
+// Real Live Client Websites & Projects engineered by Huzaif & Muhammad
+import irfanPreviewImg from '../assets/images/irfan_construction_preview_1789403370592.jpg';
+import spicyPreviewImg from '../assets/images/spicy_corner_preview_1789403390039.jpg';
+import amWearPreviewImg from '../assets/images/am_wear_preview_1789403406904.jpg';
+
+export interface WebsiteProject {
+  id: string;
+  name: string;
+  title: string;
+  url: string;
+  displayUrl: string;
+  category: string;
+  badge: string;
+  imageUrl: string;
+  headline: string;
+  description: string;
+  turnaround: string;
+  techStack: string[];
+  features: string[];
+  highlights: string[];
+}
+
+export const MY_WEBSITES_AND_PROJECTS: WebsiteProject[] = [
   {
-    id: 'proj-1',
-    title: 'Local Retail & Service Business Website',
-    category: 'Local Business + Admin Panel',
-    techStack: ['React', 'Tailwind CSS', 'Admin Portal', 'WhatsApp Click-to-Chat', 'Local SEO'],
-    summary: 'Clean, mobile-first website for a local service provider with integrated Google Maps, WhatsApp instant chat button, and a private custom Admin Panel.'
+    id: 'irfan-construction',
+    name: 'Irfan Construction',
+    title: 'Irfan Construction — Corporate & Engineering Platform',
+    url: 'https://irfanconstruction.netlify.app/',
+    displayUrl: 'irfanconstruction.netlify.app',
+    category: 'Corporate Engineering & Construction',
+    badge: 'Live Production Site',
+    imageUrl: irfanPreviewImg,
+    headline: 'Full-Scale Construction, Architecture & Turnkey Project Showcase',
+    description: 'A high-performance modern web platform built for Irfan Construction. Showcases heavy machinery services, structural blueprints, engineering milestones, and instant client consultation channels.',
+    turnaround: 'Built in 4 Days',
+    techStack: ['React', 'Tailwind CSS', 'Vite', 'Netlify Edge', 'Responsive UI', 'WhatsApp API'],
+    features: [
+      'Interactive architectural portfolio gallery',
+      'Instant WhatsApp & phone quote consultation',
+      'Fast sub-second loading on mobile & desktop',
+      'Technical SEO tags & Google Maps indexing'
+    ],
+    highlights: ['99+ Mobile Speed', 'Zero Template Lag', 'Direct Lead Engine']
   },
   {
-    id: 'proj-2',
-    title: 'Modern Brand Showcase with Interactive 3D',
-    category: 'Interactive 3D WebGL',
-    techStack: ['Three.js / WebGL', 'Motion', 'Vite', 'Google Analytics 4', 'Meta Pixel'],
-    summary: 'High-impact brand presence featuring interactive 3D WebGL hero visuals, smooth motion cards, custom analytics tracking, and instant quote generator.'
+    id: 'spicy-corner',
+    name: 'Spicy Corner',
+    title: 'Spicy Corner — Restaurant & Online Food Ordering',
+    url: 'https://spicycorner.lovable.app/',
+    displayUrl: 'spicycorner.lovable.app',
+    category: 'Restaurant, Fast Food & Culinary',
+    badge: 'Live Production Site',
+    imageUrl: spicyPreviewImg,
+    headline: 'Appetizing Menu Showcase, Gourmet Burgers & Online Food Orders',
+    description: 'A mouth-watering, vibrant digital experience for Spicy Corner. Features delicious food catalogs, sizzling burger menus, interactive category navigation, and direct customer order routing.',
+    turnaround: 'Built in 3 Days',
+    techStack: ['React', 'Tailwind CSS', 'Lovable Engine', 'Interactive UI', 'Mobile-First Design'],
+    features: [
+      'Interactive food menu and price explorer',
+      'High-res gourmet dish photography showcase',
+      'Direct order WhatsApp integration',
+      'Ultra-fluid transitions & modern culinary branding'
+    ],
+    highlights: ['Online Menu Flow', 'Instant Dine-in / Delivery', 'App-Like Experience']
   },
   {
-    id: 'proj-3',
-    title: 'Automated Lead Engine with n8n Workflows',
-    category: 'Business Suite + Automation',
-    techStack: ['n8n Automations', 'Google Sheets API', 'WhatsApp Business API', 'TypeScript', 'Secure Cloud'],
-    summary: 'Full business site where customer inquiries automatically trigger instant WhatsApp alerts to the owner, sync new leads into Google Sheets, and send confirmation emails.'
+    id: 'am-wear',
+    name: 'AM Wear',
+    title: 'AM Wear — Streetwear & Fashion Apparel Store',
+    url: 'https://amwear.lovable.app/',
+    displayUrl: 'amwear.lovable.app',
+    category: 'Fashion, Streetwear & E-Commerce Store',
+    badge: 'Live Production Site',
+    imageUrl: amWearPreviewImg,
+    headline: 'Modern Urban Streetwear Lookbook & Clothing E-Commerce Catalog',
+    description: 'A sleek, minimalist fashion apparel boutique website for AM Wear. Designed with aesthetic clothing lookbooks, collection drop alerts, responsive product grids, and smooth shopping discovery.',
+    turnaround: 'Built in 5 Days',
+    techStack: ['React', 'Tailwind CSS', 'Lovable Cloud', 'E-Commerce Storefront', 'Fluid Motion'],
+    features: [
+      'Minimalist luxury fashion layout & lookbooks',
+      'Responsive apparel product catalog',
+      'Seamless direct checkout & WhatsApp ordering',
+      'Curated urban streetwear collections'
+    ],
+    highlights: ['Luxury Aesthetics', 'Mobile First Shopping', 'High Conversion UI']
   }
 ];
 
+// Alias for backwards compatibility
+export const MY_PROJECTS = MY_WEBSITES_AND_PROJECTS;
+export const PORTFOLIO_PROJECTS = MY_WEBSITES_AND_PROJECTS;
+
 export const STUDIO_FAQS = [
   {
-    q: 'Is 1 year free cloud hosting included on every plan?',
-    a: 'Yes! Every single package (Starter, Standard, Plus, and Pro) includes 1 full year of high-speed cloud edge hosting and automated SSL security certificates at zero extra charge. You can easily connect your own custom domain or we can assist you with domain DNS setup.'
+    q: 'Do you really include 1 year free domain and hosting on every plan?',
+    a: 'Yes! Every single package (Starter, Standard, Plus, and Pro) includes 1 full year of custom domain registration (.com, .net, .org, or .pk), high-speed cloud edge hosting, and automated SSL certificates at zero extra charge.'
   },
   {
     q: 'Can I view and manage leads on my own without writing code?',

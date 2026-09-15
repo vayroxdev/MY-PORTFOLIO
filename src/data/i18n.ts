@@ -123,7 +123,7 @@ export const TRANSLATIONS: Record<LanguageCode, TranslationStrings> = {
     services: {
       badge: 'Services & Packages',
       title: 'Full-Stack Development & Automation Packages',
-      subtitle: 'From dynamic digital platforms to enterprise automation suites — every package includes 1 year of free cloud hosting, SSL security, and a custom Admin Panel.',
+      subtitle: 'From dynamic digital platforms to enterprise automation suites — every package includes 1 year of free domain, cloud hosting, and a custom Admin Panel.',
       selectPlan: 'Choose This Plan',
       addonsTitle: 'Add-on Capabilities & Integrations',
     },
