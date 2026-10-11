@@ -168,10 +168,12 @@ export function applyPageSEO(page: NavPage): void {
   setMeta('og:description', meta.description, true);
   setMeta('og:url', `${BASE_URL}${meta.canonicalPath}`, true);
   setMeta('og:type', meta.ogType || 'website', true);
+  setMeta('og:image', `${BASE_URL}/og-image.png`, true);
 
   // 5. Twitter Cards
   setMeta('twitter:title', meta.title);
   setMeta('twitter:description', meta.description);
+  setMeta('twitter:image', `${BASE_URL}/og-image.png`);
 
   // 6. Canonical Link
   let canonicalLink = document.querySelector('link[rel="canonical"]');
