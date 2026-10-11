@@ -13,7 +13,7 @@ export const GoogleSERPPreview: React.FC<GoogleSERPPreviewProps> = ({ isDark, on
   const sampleQueries = [
     'Vayrox Development',
     'Huzaif and Muhammad web development',
-    'Custom websites with free domain hosting Pakistan',
+    'Custom websites with fast cloud hosting Pakistan',
     'Web developer with custom admin panel'
   ];
 
@@ -92,13 +92,13 @@ export const GoogleSERPPreview: React.FC<GoogleSERPPreviewProps> = ({ isDark, on
             </div>
             <span className="font-bold text-amber-400">4.9</span>
             <span className="text-slate-500 dark:text-slate-400">
-              Rating: 4.9 · ‎40+ reviews · ‎Price range: $70 - $280 · Free 1-Yr Domain & Hosting Included
+              Rating: 4.9 · ‎40+ reviews · ‎Price range: $70 - $280 · Free 1-Yr Cloud Hosting Included
             </span>
           </div>
 
           {/* Description snippet */}
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-            Custom high-performance web development with built-in custom Admin Panels, 3D WebGL experiences, and n8n lead automations. Handcrafted by equal founders Huzaif & Muhammad. Free 1-year domain, high-speed hosting, and SSL included on all plans.
+            Custom high-performance web development with built-in custom Admin Panels, 3D WebGL experiences, and n8n lead automations. Handcrafted by equal founders Huzaif &amp; Muhammad. Free 1-year high-speed hosting and SSL included on all plans.
           </p>
         </div>
 
@@ -114,7 +114,7 @@ export const GoogleSERPPreview: React.FC<GoogleSERPPreviewProps> = ({ isDark, on
               Plans & Pricing ($70 - $280)
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-              Starter, Standard, Plus & Pro packages with free 1-yr domain, hosting & admin portal.
+              Starter, Standard, Plus & Pro packages with free 1-yr cloud hosting & admin portal.
             </p>
           </div>
 

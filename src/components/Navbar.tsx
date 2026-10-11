@@ -148,29 +148,46 @@ export const Navbar: React.FC<NavbarProps> = ({
           })}
         </nav>
 
-        {/* Right Controls: Big Action Buttons, Search, Theme Toggle, WhatsApp & CTA */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          {/* Search Trigger Button (Ctrl+K) - Bigger Touch Target */}
+        {/* Right Controls: Search Icon -> Staff Icon -> Theme Toggle */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Search Trigger Button */}
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
-              className={`h-11 px-3 sm:px-3.5 rounded-2xl border transition-all duration-200 cursor-pointer flex items-center gap-2 font-semibold text-xs shadow-xs focus-visible:ring-2 focus-visible:ring-cyan-500 outline-none hover:scale-105 ${
+              className={`w-11 h-11 rounded-2xl border transition-all duration-200 cursor-pointer flex items-center justify-center shadow-xs focus-visible:ring-2 focus-visible:ring-cyan-500 outline-none hover:scale-105 ${
                 isDark
-                  ? 'bg-slate-800/90 border-slate-700 text-slate-200 hover:text-white hover:bg-slate-700'
-                  : 'bg-slate-100 border-slate-300/80 text-slate-700 hover:bg-white hover:text-slate-950'
+                  ? 'bg-slate-800/90 border-slate-700 text-cyan-400 hover:bg-slate-700 hover:text-cyan-300'
+                  : 'bg-slate-100 border-slate-300/80 text-cyan-600 hover:bg-white hover:text-cyan-700'
               }`}
               title="Search Site (Ctrl + K)"
-              aria-label="Open Search (Ctrl+K)"
+              aria-label="Open Search"
             >
-              <Search className="w-4 h-4 text-cyan-400" />
-              <kbd className="hidden xl:inline px-2 py-0.5 rounded-md bg-slate-900 text-[11px] font-mono font-bold text-slate-300 border border-slate-700">
-                ⌘K
-              </kbd>
+              <Search className="w-5 h-5" />
             </button>
           )}
 
-          {/* Theme Toggle Button - Bigger Touch Target */}
+          {/* Staff Icon Button (between Search and Theme Toggle) */}
+          <button
+            type="button"
+            onClick={onOpenStaffGate}
+            className={`relative w-11 h-11 rounded-2xl border transition-all duration-200 cursor-pointer flex items-center justify-center shadow-xs focus-visible:ring-2 focus-visible:ring-cyan-500 outline-none hover:scale-105 ${
+              isStaffAuthenticated
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25'
+                : isDark
+                ? 'bg-slate-800/90 border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700'
+                : 'bg-slate-100 border-slate-300/80 text-slate-700 hover:bg-white hover:text-slate-950'
+            }`}
+            title={isStaffAuthenticated ? 'Staff Vault (Authenticated)' : 'Staff Gate'}
+            aria-label="Staff Access"
+          >
+            <Lock className="w-4 h-4" />
+            {isStaffAuthenticated && (
+              <span className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900" />
+            )}
+          </button>
+
+          {/* Theme Toggle Button */}
           <button
             type="button"
             onClick={onToggleTheme}
@@ -184,28 +201,6 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5 text-slate-800" />}
           </button>
-
-          {/* WhatsApp Button - Big and Easy to Click */}
-          <a
-            href="https://wa.me/923278280873?text=Hello%20Huzaif%20and%20Muhammad,%20I%20saw%20your%20projects%20and%20I%20am%20interested%20in%20building%20a%20website%20with%20Vayrox%20Development."
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-2 h-11 px-4 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/25 transition-all duration-200 cursor-pointer hover:scale-105 shadow-xs"
-            title="Chat directly on WhatsApp"
-          >
-            <span className="text-base">💬</span>
-            <span className="hidden md:inline">WhatsApp</span>
-          </a>
-
-          {/* Start Project CTA - Big High-Impact Button */}
-          <a
-            href="/contact"
-            onClick={(e) => handleNavClick(e, 'contact')}
-            className="hidden sm:inline-flex items-center gap-2 h-11 px-5 rounded-2xl font-display font-bold text-xs sm:text-sm bg-gradient-to-r from-blue-600 via-cyan-600 to-blue-500 hover:from-blue-500 hover:to-cyan-400 text-white shadow-lg shadow-blue-600/30 transition-all duration-200 cursor-pointer hover:scale-105"
-          >
-            <span>Start Project</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </a>
 
           {/* Mobile Menu Hamburger - Big and Easy to Tap */}
           <button
@@ -285,25 +280,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>Chat Directly on WhatsApp</span>
             </a>
 
-            <div className="flex items-center justify-between gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={handleStaffClick}
-                className="flex-1 px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 bg-slate-500/10 text-cyan-400 border border-cyan-500/20 min-h-[44px]"
-              >
-                <Lock className="w-4 h-4" />
-                <span>Staff Portal</span>
-              </button>
 
-              <a
-                href="/contact"
-                onClick={(e) => handleNavClick(e, 'contact')}
-                className="flex-1 px-4 py-3 rounded-2xl text-xs font-bold text-center bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center gap-1 min-h-[44px]"
-              >
-                <span>Start Project</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
           </div>
         </div>
       )}

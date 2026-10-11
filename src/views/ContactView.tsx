@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NavPage, Inquiry, ClientOrder } from '../types';
-import { STUDIO_INFO, PLAN_TIERS, SERVICE_ADDONS } from '../data/studioData';
+import { STUDIO_INFO, PLAN_TIERS, SERVICE_ADDONS, N8N_PLANS } from '../data/studioData';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { PhoneCountryInput } from '../components/PhoneCountryInput';
 import { sanitizeInput, checkRateLimit, getOrCreateCSRFToken, trackGAEvent } from '../utils/seoAndSecurity';
@@ -148,7 +148,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
         pricePKR: pkr,
         scopeDetails: cleanMessage,
         freeHostingIncluded: true,
-        domainIncluded: true
+        domainIncluded: false
       };
 
       if (onAddOrder) {
@@ -373,11 +373,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                       <strong className="text-emerald-400">{generatedOrder.priceUSD} ({generatedOrder.pricePKR})</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-slate-400">Complimentary 1-Yr Hosting:</span>
-                      <span className="text-emerald-400 font-semibold">Included Free</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Complimentary 1-Yr Domain:</span>
+                      <span className="text-slate-400">Complimentary 1-Yr Cloud Hosting:</span>
                       <span className="text-emerald-400 font-semibold">Included Free</span>
                     </div>
                   </div>
@@ -532,38 +528,79 @@ export const ContactView: React.FC<ContactViewProps> = ({
               </div>
 
               {/* Plan Selector */}
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Select Desired Package
+                    Select Desired Package / Service
                   </label>
                   <span className="text-[11px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                    🎁 Free 1-Yr Domain & Hosting included
+                    🎁 Free 1-Yr Cloud Hosting included on Web
                   </span>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {PLAN_TIERS.map((tier) => {
-                    const isSelected = selectedPlan.toLowerCase() === tier.name.toLowerCase();
-                    return (
-                      <button
-                        key={tier.id}
-                        type="button"
-                        onClick={() => setSelectedPlan(tier.name)}
-                        className={`py-2.5 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-0.5 ${
-                          isSelected
-                            ? 'bg-blue-600 border-blue-600 text-white shadow-md'
-                            : isDark
-                            ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
-                            : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        <span className="leading-tight">{tier.name}</span>
-                        <span className={`text-[10px] font-medium ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
-                          {tier.pricePKR}
-                        </span>
-                      </button>
-                    );
-                  })}
+
+                {/* Web Plans */}
+                <div>
+                  <div className="text-[10px] uppercase font-bold text-slate-400 mb-1.5 flex items-center gap-1">
+                    <span>🌐 Custom Web Applications ({PLAN_TIERS.length} Tiers)</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                    {PLAN_TIERS.map((tier) => {
+                      const isSelected = selectedPlan.toLowerCase() === tier.name.toLowerCase();
+                      return (
+                        <button
+                          key={tier.id}
+                          type="button"
+                          onClick={() => setSelectedPlan(tier.name)}
+                          className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-0.5 ${
+                            isSelected
+                              ? 'bg-blue-600 border-blue-600 text-white shadow-md'
+                              : isDark
+                              ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
+                              : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          <span className="leading-tight">{tier.name}</span>
+                          <span className={`text-[10px] font-medium ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
+                            {tier.pricePKR}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* n8n Automation Plans */}
+                <div>
+                  <div className="text-[10px] uppercase font-bold text-indigo-400 mb-1.5 flex items-center gap-1">
+                    <span>⚡ n8n AI &amp; Workflow Automations (5 Plans)</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {N8N_PLANS.map((nPlan) => {
+                      const isSelected = selectedPlan.toLowerCase().includes(nPlan.name.toLowerCase()) || selectedPlan === nPlan.name;
+                      return (
+                        <button
+                          key={nPlan.id}
+                          type="button"
+                          onClick={() => setSelectedPlan(nPlan.name)}
+                          className={`py-2 px-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${
+                            isSelected
+                              ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
+                              : isDark
+                              ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
+                              : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          <div className="truncate">
+                            <div className="text-xs font-bold truncate leading-tight">{nPlan.name}</div>
+                            <div className={`text-[10px] font-mono ${isSelected ? 'text-indigo-100' : 'text-indigo-400'}`}>
+                              {nPlan.pricePKR} ({nPlan.priceUSD})
+                            </div>
+                          </div>
+                          {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
@@ -629,6 +666,19 @@ export const ContactView: React.FC<ContactViewProps> = ({
                 )}
               </div>
 
+              {/* Reassurance & Objection Handling Before CTA */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+                <span className="flex items-center gap-1 font-semibold text-emerald-500">
+                  <Check className="w-3.5 h-3.5 text-emerald-500 stroke-[3]" />
+                  100% Free Consultation
+                </span>
+                <span className="flex items-center gap-1">
+                  <Check className="w-3.5 h-3.5 text-blue-500 stroke-[3]" />
+                  Direct Reply From Huzaif &amp; Muhammad
+                </span>
+                <span>No spam or locked commitments</span>
+              </div>
+
               <button
                 type="submit"
                 disabled={isSubmitting}
@@ -642,10 +692,13 @@ export const ContactView: React.FC<ContactViewProps> = ({
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    Send Inquiry to Huzaif & Muhammad
+                    Request Free Project Scope &amp; Quote
                   </>
                 )}
               </button>
+              <p className="text-[10px] text-center text-slate-400">
+                You will receive a clear timeline and milestone breakdown on WhatsApp or Email within 24 hours.
+              </p>
             </form>
           )}
         </div>

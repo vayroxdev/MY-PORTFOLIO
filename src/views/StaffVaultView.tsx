@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { NavPage, Inquiry, ClientOrder, ClientReview } from '../types';
-import { STAFF_MASTER_PASSWORD, STUDIO_INFO } from '../data/studioData';
+import { NavPage, Inquiry, ClientOrder, ClientReview, PlanItem, PlanCategory } from '../types';
+import { STAFF_MASTER_PASSWORD, STUDIO_INFO, ALL_UNIFIED_PLANS } from '../data/studioData';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { sanitizeInput, checkRateLimit } from '../utils/seoAndSecurity';
 import { 
@@ -42,7 +42,15 @@ import {
   CheckCheck,
   Copy,
   Radio,
-  Layers
+  Layers,
+  Flame,
+  Tag,
+  Edit3,
+  RefreshCw,
+  Workflow,
+  Wrench,
+  Clock,
+  Save
 } from 'lucide-react';
 
 interface StaffVaultViewProps {
@@ -59,7 +67,11 @@ interface StaffVaultViewProps {
   reviews?: ClientReview[];
   onUpdateReviewStatus?: (id: string, status: 'approved' | 'pending' | 'hidden') => void;
   onDeleteReview?: (id: string) => void;
-  onAddReview?: (review: ClientReview) => void;
+  plans?: PlanItem[];
+  onAddPlan?: (plan: PlanItem) => void;
+  onUpdatePlan?: (plan: PlanItem) => void;
+  onDeletePlan?: (planId: string) => void;
+  onResetPlans?: () => void;
 }
 
 export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
@@ -76,27 +88,45 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   reviews = [],
   onUpdateReviewStatus,
   onDeleteReview,
-  onAddReview
+  plans = ALL_UNIFIED_PLANS,
+  onAddPlan,
+  onUpdatePlan,
+  onDeletePlan,
+  onResetPlans
 }) => {
   // Single Master Password State
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
-  const [activeTab, setActiveTab] = useState<'inquiries' | 'orders' | 'reviews' | 'photos' | 'seo'>('inquiries');
+  const [activeTab, setActiveTab] = useState<'inquiries' | 'orders' | 'plans' | 'photos' | 'seo'>('inquiries');
   
   // Search & Filter for Inquiries
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  // Rating Writing Code State
-  const [newReviewAuthor, setNewReviewAuthor] = useState('');
-  const [newReviewRole, setNewReviewRole] = useState('');
-  const [newReviewCompany, setNewReviewCompany] = useState('');
-  const [newReviewRating, setNewReviewRating] = useState(5);
-  const [newReviewContent, setNewReviewContent] = useState('');
-  const [newReviewProject, setNewReviewProject] = useState('Custom Web Application');
-  const [reviewSuccessMsg, setReviewSuccessMsg] = useState('');
+  // Plan Management States
+  const [planCategoryFilter, setPlanCategoryFilter] = useState<'all' | 'web' | 'n8n'>('all');
+  const [planSearch, setPlanSearch] = useState('');
+  const [isEditingPlan, setIsEditingPlan] = useState(false);
+  const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
+
+  // Plan Form State
+  const [formPlanName, setFormPlanName] = useState('');
+  const [formCategory, setFormCategory] = useState<PlanCategory>('web');
+  const [formTagline, setFormTagline] = useState('');
+  const [formBadge, setFormBadge] = useState('');
+  const [formBestFor, setFormBestFor] = useState('Businesses & automated operations');
+  const [formOriginalPKR, setFormOriginalPKR] = useState('');
+  const [formOriginalUSD, setFormOriginalUSD] = useState('');
+  const [formDiscountPercent, setFormDiscountPercent] = useState<number>(30);
+  const [formPricePKR, setFormPricePKR] = useState('');
+  const [formPriceUSD, setFormPriceUSD] = useState('');
+  const [formTurnaround, setFormTurnaround] = useState('3–5 Days');
+  const [formDescription, setFormDescription] = useState('');
+  const [formFeaturesText, setFormFeaturesText] = useState('');
+  const [formToolsText, setFormToolsText] = useState('');
+  const [planSaveSuccess, setPlanSaveSuccess] = useState('');
 
   // Founder Exact Photo states
   const [huzaifPhoto, setHuzaifPhoto] = useState<string | null>(() => localStorage.getItem('vayrox_exact_photo_huzaif'));
@@ -146,35 +176,6 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
     setTimeout(() => setPhotoWipeSuccess(false), 3000);
   };
 
-  const handleCreateReview = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newReviewAuthor.trim() || !newReviewContent.trim()) return;
-
-    if (onAddReview) {
-      const created: ClientReview = {
-        id: `rev-${Date.now().toString().slice(-4)}`,
-        author: sanitizeInput(newReviewAuthor.trim()),
-        role: sanitizeInput(newReviewRole.trim() || 'Client Partner'),
-        company: sanitizeInput(newReviewCompany.trim() || 'Independent'),
-        rating: newReviewRating,
-        content: sanitizeInput(newReviewContent.trim()),
-        projectName: sanitizeInput(newReviewProject.trim()),
-        projectType: sanitizeInput(newReviewProject.trim() || 'Custom Web Build'),
-        timeAgo: 'Just now',
-        date: new Date().toISOString().replace('T', ' ').slice(0, 10),
-        status: 'approved',
-        verified: true
-      };
-      onAddReview(created);
-      setReviewSuccessMsg('Review & Rating published to website successfully!');
-      setNewReviewAuthor('');
-      setNewReviewRole('');
-      setNewReviewCompany('');
-      setNewReviewContent('');
-      setTimeout(() => setReviewSuccessMsg(''), 3000);
-    }
-  };
-
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
@@ -216,6 +217,93 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
     downloadAnchor.remove();
   };
 
+  // Start Editing a Plan
+  const handleStartEditPlan = (plan: PlanItem) => {
+    setEditingPlanId(plan.id);
+    setFormPlanName(plan.name);
+    setFormCategory(plan.category);
+    setFormTagline(plan.tagline);
+    setFormBadge(plan.badge || '');
+    setFormBestFor(plan.bestFor || 'Ideal for businesses and automated scaling');
+    setFormOriginalPKR(plan.originalPricePKR || '');
+    setFormOriginalUSD(plan.originalPriceUSD || '');
+    setFormDiscountPercent(plan.discountPercent || 30);
+    setFormPricePKR(plan.pricePKR);
+    setFormPriceUSD(plan.priceUSD || '');
+    setFormTurnaround(plan.turnaround);
+    setFormDescription(plan.description);
+    setFormFeaturesText(plan.features.join('\n'));
+    setFormToolsText(plan.toolsAttached ? plan.toolsAttached.join(', ') : '');
+    setIsEditingPlan(true);
+    window.scrollTo({ top: 350, behavior: 'smooth' });
+  };
+
+  // Start Adding a New Plan
+  const handleStartAddPlan = () => {
+    setEditingPlanId(null);
+    setFormPlanName('');
+    setFormCategory('web');
+    setFormTagline('');
+    setFormBadge('30% OFF Limited Offer');
+    setFormBestFor('Businesses, startups & e-commerce brands');
+    setFormOriginalPKR('₨35,000');
+    setFormOriginalUSD('$125');
+    setFormDiscountPercent(30);
+    setFormPricePKR('₨24,500');
+    setFormPriceUSD('$87');
+    setFormTurnaround('3–5 Days');
+    setFormDescription('High performance bespoke deliverable engineered directly by Huzaif & Muhammad.');
+    setFormFeaturesText('FREE 1 Year High-Speed Cloud Hosting & SSL\nSub-second Loading Speed\nDirect Developer Line\nFull Source Code Handover');
+    setFormToolsText('');
+    setIsEditingPlan(true);
+  };
+
+  // Save Plan (Add or Update)
+  const handleSavePlan = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formPlanName.trim() || !formPricePKR.trim()) return;
+
+    const parsedFeatures = formFeaturesText
+      .split('\n')
+      .map(f => f.trim())
+      .filter(Boolean);
+
+    const parsedTools = formToolsText
+      .split(',')
+      .map(t => t.trim())
+      .filter(Boolean);
+
+    const planToSave: PlanItem = {
+      id: editingPlanId || `plan-${Date.now()}`,
+      name: sanitizeInput(formPlanName.trim()),
+      category: formCategory,
+      tagline: sanitizeInput(formTagline.trim() || 'Custom Studio Package'),
+      badge: formBadge.trim() ? sanitizeInput(formBadge.trim()) : undefined,
+      originalPricePKR: formOriginalPKR.trim() || undefined,
+      originalPriceUSD: formOriginalUSD.trim() || undefined,
+      discountPercent: formDiscountPercent,
+      pricePKR: sanitizeInput(formPricePKR.trim()),
+      priceUSD: formPriceUSD.trim() || '$100',
+      turnaround: sanitizeInput(formTurnaround.trim() || '3–5 Days'),
+      bestFor: sanitizeInput(formBestFor.trim() || 'Ideal for businesses & automated scaling'),
+      description: sanitizeInput(formDescription.trim()),
+      features: parsedFeatures.length > 0 ? parsedFeatures : ['High performance build', '1 Year Free Hosting'],
+      toolsAttached: parsedTools.length > 0 ? parsedTools : undefined
+    };
+
+    if (editingPlanId && onUpdatePlan) {
+      onUpdatePlan(planToSave);
+      setPlanSaveSuccess(`Plan "${planToSave.name}" updated successfully!`);
+    } else if (onAddPlan) {
+      onAddPlan(planToSave);
+      setPlanSaveSuccess(`New plan "${planToSave.name}" added to public catalog!`);
+    }
+
+    setIsEditingPlan(false);
+    setEditingPlanId(null);
+    setTimeout(() => setPlanSaveSuccess(''), 3000);
+  };
+
   const filteredInquiries = inquiries.filter((inq) => {
     const matchesSearch =
       inq.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -223,6 +311,15 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
       inq.selectedPlan.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === 'all' || inq.status === statusFilter;
     return matchesSearch && matchesStatus;
+  });
+
+  const filteredPlans = plans.filter((p) => {
+    const matchesCategory = planCategoryFilter === 'all' || p.category === planCategoryFilter;
+    const matchesSearch =
+      p.name.toLowerCase().includes(planSearch.toLowerCase()) ||
+      p.tagline.toLowerCase().includes(planSearch.toLowerCase()) ||
+      p.description.toLowerCase().includes(planSearch.toLowerCase());
+    return matchesCategory && matchesSearch;
   });
 
   return (
@@ -254,7 +351,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             </h1>
 
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-              This area is for <strong className="text-cyan-500">Huzaif & Muhammad</strong>. Please type your password to continue.
+              This area is for <strong className="text-cyan-500">Huzaif &amp; Muhammad</strong>. Please type your master password to continue.
             </p>
           </div>
 
@@ -300,73 +397,47 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={isVerifying || !password}
-                className="w-full py-3 rounded-xl font-display font-bold text-xs bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white transition-all shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {isVerifying ? (
-                  <>
-                    <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Checking password...
-                  </>
-                ) : (
-                  <>
-                    <Unlock className="w-4 h-4" />
-                    Log In to Staff Admin
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={isVerifying || !password.trim()}
+              className="w-full py-2.5 rounded-xl font-display font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-md shadow-cyan-500/20"
+            >
+              {isVerifying ? (
+                <span>Unlocking Vault...</span>
+              ) : (
+                <>
+                  <KeyRound className="w-4 h-4" />
+                  <span>Enter Staff Vault</span>
+                </>
+              )}
+            </button>
           </form>
-
-          {/* Return Links */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('portal')}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/20 transition-all cursor-pointer"
-            >
-              <Package className="w-3.5 h-3.5" />
-              <span>Customer Orders & Support</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
-              className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-cyan-400 transition-colors cursor-pointer py-1.5"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Go to Home Page</span>
-            </button>
-          </div>
         </div>
       ) : (
-        /* Unlocked: Staff Dashboard */
-        <div className="space-y-6 sm:space-y-8">
-          {/* Top Bar with Founder identity, Auto Return, & Logout */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        /* Authenticated Staff Vault UI */
+        <div className="space-y-6">
+          {/* Top Bar with Logout & Actions */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <div className="flex items-center gap-2.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="flex items-center gap-2">
                 <h1 className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight ${
                   isDark ? 'text-white' : 'text-slate-900'
                 }`}>
-                  Staff Command Center & Vault
+                  Staff Command Center &amp; Vault
                 </h1>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   Master Key Verified
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Authenticated session for <strong className="text-cyan-400">Huzaif & Muhammad</strong>.
+                Authenticated session for <strong className="text-cyan-400">Huzaif &amp; Muhammad</strong>.
               </p>
             </div>
 
@@ -378,7 +449,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 title="Jump directly to Customer Care Portal"
               >
                 <Package className="w-3.5 h-3.5" />
-                <span>Auto-Return to Customer Care</span>
+                <span>Customer Care</span>
               </button>
 
               <button
@@ -405,7 +476,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 }`}
               >
                 <Download className="w-3.5 h-3.5 text-cyan-400" />
-                Export
+                Export Leads
               </button>
 
               <button
@@ -431,7 +502,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               }`}
             >
               <Mail className="w-3.5 h-3.5" />
-              <span>Leads & Inquiries</span>
+              <span>Leads &amp; Inquiries</span>
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{inquiries.length}</span>
             </button>
 
@@ -445,22 +516,23 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               }`}
             >
               <Package className="w-3.5 h-3.5" />
-              <span>Orders & Quotes Ledger</span>
+              <span>Orders &amp; Quotes Ledger</span>
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{orders.length}</span>
             </button>
 
+            {/* TAB 3: PLANS & OFFERS MANAGER */}
             <button
               type="button"
-              onClick={() => setActiveTab('reviews')}
+              onClick={() => setActiveTab('plans')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'reviews'
+                activeTab === 'plans'
                   ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
                   : isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <Star className="w-3.5 h-3.5 text-amber-400" />
-              <span>Rating Writing & Reviews</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{reviews.length}</span>
+              <Tag className="w-3.5 h-3.5 text-rose-400" />
+              <span>Plans &amp; Offers Suite (30% OFF)</span>
+              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{plans.length}</span>
             </button>
 
             <button
@@ -473,7 +545,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
-              <span>Founder Photos & Privacy</span>
+              <span>Founder Photos &amp; Privacy</span>
             </button>
 
             <button
@@ -486,7 +558,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
-              <span>Google SERP & Crawlers</span>
+              <span>Google SERP &amp; Crawlers</span>
             </button>
           </div>
 
@@ -520,7 +592,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 }`}>
                   <div className="text-[11px] font-semibold text-slate-400">Founders on Duty</div>
                   <div className={`font-display text-sm font-bold mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    Huzaif & Muhammad
+                    Huzaif &amp; Muhammad
                   </div>
                   <div className="text-[10px] text-emerald-400 mt-0.5">Available for scoping</div>
                 </div>
@@ -533,7 +605,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      Client Inquiries & Briefs
+                      Client Inquiries &amp; Briefs
                     </h3>
                     <p className="text-xs text-slate-400">Manage client proposals, scopes, and direct contacts.</p>
                   </div>
@@ -598,37 +670,35 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
 
                           <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
                             <span className="flex items-center gap-1">
-                              <Mail className="w-3 h-3 text-cyan-400" />
-                              <a href={`mailto:${inq.email}`} className="hover:underline">{inq.email}</a>
+                              <Mail className="w-3 h-3 text-slate-400" /> {inq.email}
                             </span>
                             {inq.phone && (
                               <span className="flex items-center gap-1">
-                                <Phone className="w-3 h-3 text-cyan-400" />
-                                <span>{inq.phone}</span>
+                                <Phone className="w-3 h-3 text-slate-400" /> {inq.phone}
                               </span>
                             )}
-                            <span className="flex items-center gap-1 text-[11px]">
-                              <Calendar className="w-3 h-3 text-slate-500" />
-                              <span>{inq.createdAt}</span>
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3 text-slate-400" /> {inq.createdAt}
                             </span>
                           </div>
 
-                          <p className="text-xs text-slate-300 dark:text-slate-300 italic pt-1">
+                          <p className="text-xs text-slate-300 italic pt-1">
                             "{inq.message}"
                           </p>
 
                           {inq.selectedAddons && inq.selectedAddons.length > 0 && (
                             <div className="flex flex-wrap gap-1 pt-1">
-                              {inq.selectedAddons.map((addon, aIdx) => (
+                              {inq.selectedAddons.map((add, aIdx) => (
                                 <span key={aIdx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                                  {addon}
+                                  +{add}
                                 </span>
                               ))}
                             </div>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 self-end md:self-center">
+                        {/* Action Buttons */}
+                        <div className="flex items-center gap-2 shrink-0">
                           <select
                             value={inq.status}
                             onChange={(e) => onUpdateInquiryStatus(inq.id, e.target.value as Inquiry['status'])}
@@ -636,7 +706,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                               isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
                             }`}
                           >
-                            <option value="new">Mark New</option>
+                            <option value="new">New</option>
                             <option value="reviewed">Reviewed</option>
                             <option value="scoped">Scoped</option>
                             <option value="contacted">Contacted</option>
@@ -646,7 +716,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                             type="button"
                             onClick={() => onDeleteInquiry(inq.id)}
                             className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
-                            title="Delete inquiry"
+                            title="Delete lead"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -665,28 +735,17 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               <div className={`p-4 sm:p-6 rounded-2xl border ${
                 isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
               }`}>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
                   <div>
                     <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      Client Orders & Official Quote Tickets
+                      Active Client Orders &amp; Milestones
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Serious customers who generated quotes or confirmed orders. No login required for them to track.
-                    </p>
+                    <p className="text-xs text-slate-400">Track and update active web and automation projects for clients.</p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('portal')}
-                    className="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                  >
-                    <Package className="w-3.5 h-3.5" />
-                    <span>View Customer Care Live Portal</span>
-                  </button>
                 </div>
 
                 {orders.length === 0 ? (
-                  <div className="text-center py-10 text-xs text-slate-400">
+                  <div className="text-center py-8 text-xs text-slate-400">
                     No active orders logged yet.
                   </div>
                 ) : (
@@ -752,8 +811,8 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                               <option value="quote_generated">1. Quote Generated</option>
                               <option value="order_confirmed">2. Order Confirmed</option>
                               <option value="in_development">3. In Development</option>
-                              <option value="testing_and_hosting">4. Testing & Cloud Hosting</option>
-                              <option value="completed">5. Live & Handed Over</option>
+                              <option value="testing_and_hosting">4. Testing &amp; Cloud Hosting</option>
+                              <option value="completed">5. Live &amp; Handed Over</option>
                             </select>
                           </div>
 
@@ -776,205 +835,425 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             </div>
           )}
 
-          {/* TAB 3: REVIEWS & RATING WRITING CODE */}
-          {activeTab === 'reviews' && (
-            <div className="space-y-6">
-              {/* Rating Writing Code Box */}
-              <div className={`p-4 sm:p-6 rounded-2xl border ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex items-center gap-2 mb-2">
-                  <FileCode2 className="w-5 h-5 text-amber-400" />
-                  <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    Rating Writing Code & Direct Review Publisher
-                  </h3>
-                </div>
-                <p className="text-xs text-slate-400 mb-5">
-                  Publish or edit verified client testimonials and 5-star ratings directly into the website's public feedback engine.
-                </p>
+          {/* TAB 3: PLANS MANAGEMENT SUITE */}
+          {activeTab === 'plans' && (
+            <div className="space-y-8">
+              {/* SECTION: ADD / EDIT PLAN MODAL / FORM */}
+              {isEditingPlan && (
+                <div className={`p-5 sm:p-7 rounded-2xl border ${
+                  isDark ? 'bg-[#090F1F] border-blue-500/40 ring-2 ring-blue-500/20' : 'bg-white border-blue-300 shadow-xl'
+                }`}>
+                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <Edit3 className="w-5 h-5 text-blue-500" />
+                      <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                        {editingPlanId ? `Edit Plan: ${formPlanName}` : 'Add New Website / Automation Plan'}
+                      </h3>
+                    </div>
 
-                {reviewSuccessMsg && (
-                  <div className="p-3 mb-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{reviewSuccessMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsEditingPlan(false);
+                        setEditingPlanId(null);
+                      }}
+                      className="px-3 py-1 text-xs rounded-lg border border-slate-700 text-slate-400 hover:text-white cursor-pointer"
+                    >
+                      Cancel
+                    </button>
                   </div>
-                )}
 
-                <form onSubmit={handleCreateReview} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <form onSubmit={handleSavePlan} className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Plan Name</label>
+                        <input
+                          type="text"
+                          value={formPlanName}
+                          onChange={(e) => setFormPlanName(e.target.value)}
+                          placeholder="e.g. AI Voice & Calling Agent"
+                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Plan Category</label>
+                        <select
+                          value={formCategory}
+                          onChange={(e) => setFormCategory(e.target.value as 'web' | 'n8n')}
+                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                        >
+                          <option value="web">Web Application + Admin Panel</option>
+                          <option value="n8n">n8n AI Workflow Automation</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Badge Tag (Optional)</label>
+                        <input
+                          type="text"
+                          value={formBadge}
+                          onChange={(e) => setFormBadge(e.target.value)}
+                          placeholder="e.g. 30% OFF Limited Offer"
+                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Tagline</label>
+                        <input
+                          type="text"
+                          value={formTagline}
+                          onChange={(e) => setFormTagline(e.target.value)}
+                          placeholder="e.g. Inbound Voice AI with Live Calendar Scheduling"
+                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Estimated Turnaround</label>
+                        <input
+                          type="text"
+                          value={formTurnaround}
+                          onChange={(e) => setFormTurnaround(e.target.value)}
+                          placeholder="e.g. 3–5 Days"
+                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    {/* Pricing Grid */}
+                    <div className="p-4 rounded-xl border bg-slate-950/40 border-slate-800 space-y-3">
+                      <div className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
+                        <Tag className="w-3.5 h-3.5" /> Pakistani Market Pricing &amp; Strikethrough Discount
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Original Price (PKR)</label>
+                          <input
+                            type="text"
+                            value={formOriginalPKR}
+                            onChange={(e) => setFormOriginalPKR(e.target.value)}
+                            placeholder="e.g. ₨40,000"
+                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono line-through border ${
+                              isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-300 text-slate-700'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-1">Original Price (USD)</label>
+                          <input
+                            type="text"
+                            value={formOriginalUSD}
+                            onChange={(e) => setFormOriginalUSD(e.target.value)}
+                            placeholder="e.g. $145"
+                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono line-through border ${
+                              isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-300 text-slate-700'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] text-rose-400 font-bold mb-1">Discounted 30% Price (PKR)</label>
+                          <input
+                            type="text"
+                            value={formPricePKR}
+                            onChange={(e) => setFormPricePKR(e.target.value)}
+                            placeholder="e.g. ₨28,000"
+                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-rose-500/40 ${
+                              isDark ? 'bg-slate-900 text-cyan-400' : 'bg-slate-50 text-cyan-600'
+                            }`}
+                            required
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] text-rose-400 font-bold mb-1">Discounted 30% Price (USD)</label>
+                          <input
+                            type="text"
+                            value={formPriceUSD}
+                            onChange={(e) => setFormPriceUSD(e.target.value)}
+                            placeholder="e.g. $100"
+                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-rose-500/40 ${
+                              isDark ? 'bg-slate-900 text-cyan-400' : 'bg-slate-50 text-cyan-600'
+                            }`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Client / Business Name</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Tariq Mehmood"
-                        value={newReviewAuthor}
-                        onChange={(e) => setNewReviewAuthor(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
+                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Plan Description</label>
+                      <textarea
+                        rows={2}
+                        value={formDescription}
+                        onChange={(e) => setFormDescription(e.target.value)}
+                        placeholder="Brief summary of what this deliverable achieves for the client..."
+                        className={`w-full px-3 py-2 rounded-xl text-xs border ${
                           isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
                         }`}
                         required
                       />
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Role / Position</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Managing Director"
-                        value={newReviewRole}
-                        onChange={(e) => setNewReviewRole(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                        }`}
-                      />
-                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                          Included Capabilities (One feature per line)
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={formFeaturesText}
+                          onChange={(e) => setFormFeaturesText(e.target.value)}
+                          placeholder="FREE 1 Year High-Speed Cloud Hosting & SSL&#10;Sub-second load times&#10;Full Source Code Handover"
+                          className={`w-full px-3 py-2 rounded-xl text-xs font-mono border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                          required
+                        />
+                      </div>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Company / Brand</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. Apex Global Logistics"
-                        value={newReviewCompany}
-                        onChange={(e) => setNewReviewCompany(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                        }`}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Star Rating (1 - 5)</label>
-                      <div className="flex items-center gap-1.5 pt-1">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            onClick={() => setNewReviewRating(star)}
-                            className="p-1 cursor-pointer transition-transform hover:scale-110"
-                          >
-                            <Star
-                              className={`w-5 h-5 ${
-                                star <= newReviewRating
-                                  ? 'fill-amber-400 text-amber-400'
-                                  : 'text-slate-600'
-                              }`}
-                            />
-                          </button>
-                        ))}
-                        <span className="text-xs font-mono font-bold text-amber-400 ml-2">{newReviewRating}.0 / 5.0</span>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                          Attached Tools / APIs (Comma-separated, for n8n or integrations)
+                        </label>
+                        <textarea
+                          rows={4}
+                          value={formToolsText}
+                          onChange={(e) => setFormToolsText(e.target.value)}
+                          placeholder="Google Calendar Tool, Twilio Voice AI, WhatsApp Cloud API, Retell Voice Node"
+                          className={`w-full px-3 py-2 rounded-xl text-xs font-mono border ${
+                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                          }`}
+                        />
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Delivered Project Scope</label>
-                      <input
-                        type="text"
-                        placeholder="e.g. High-performance E-Commerce & Hosting"
-                        value={newReviewProject}
-                        onChange={(e) => setNewReviewProject(e.target.value)}
-                        className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                        }`}
-                      />
+                    <div className="flex items-center gap-3 pt-2">
+                      <button
+                        type="submit"
+                        className="px-6 py-2.5 rounded-xl font-display font-bold text-xs bg-blue-600 hover:bg-blue-500 text-white transition-all flex items-center gap-2 cursor-pointer shadow-lg shadow-blue-600/20"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>{editingPlanId ? 'Save Changes to Plan' : 'Publish Plan to Website'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsEditingPlan(false);
+                          setEditingPlanId(null);
+                        }}
+                        className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        Cancel
+                      </button>
                     </div>
-                  </div>
+                  </form>
+                </div>
+              )}
 
-                  <div>
-                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">Rating Review Testimonial Text</label>
-                    <textarea
-                      rows={3}
-                      placeholder="Write the exact quote or feedback provided by the client..."
-                      value={newReviewContent}
-                      onChange={(e) => setNewReviewContent(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-1 focus:ring-amber-500 ${
-                        isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                      }`}
-                      required
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 rounded-xl font-display font-bold text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors flex items-center gap-1.5 cursor-pointer shadow-md shadow-amber-500/20"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>Publish Official Rating to Website</span>
-                  </button>
-                </form>
-              </div>
-
-              {/* Existing Reviews List */}
-              <div className={`p-4 sm:p-6 rounded-2xl border ${
+              {/* SECTION C: LIVE PLANS CATALOG MANAGER */}
+              <div className={`p-5 sm:p-7 rounded-2xl border ${
                 isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
               }`}>
-                <h4 className={`font-display text-base font-bold mb-3 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Live Client Ratings & Reviews ({reviews.length})
-                </h4>
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                  <div>
+                    <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Active Plans Catalog ({plans.length} Live Plans)
+                    </h3>
+                    <p className="text-xs text-slate-400">
+                      Unified catalog formatted with the exact same box design across web platforms and n8n automations.
+                    </p>
+                  </div>
 
-                <div className="space-y-3">
-                  {reviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-                        isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={handleStartAddPlan}
+                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-blue-600/20"
+                    >
+                      <PlusCircle className="w-4 h-4" />
+                      <span>+ Add New Plan</span>
+                    </button>
+
+                    {onResetPlans && (
+                      <button
+                        type="button"
+                        onClick={onResetPlans}
+                        className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
+                        title="Reset catalog to factory default 30% OFF pricing"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Reset Defaults</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Filter and Search Bar */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPlanCategoryFilter('all')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        planCategoryFilter === 'all'
+                          ? 'bg-blue-600 text-white'
+                          : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
                       }`}
                     >
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-0.5">
-                            {Array.from({ length: 5 }).map((_, i) => (
-                              <Star
-                                key={i}
-                                className={`w-3.5 h-3.5 ${
-                                  i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                          <span className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                            {rev.author}
+                      All ({plans.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPlanCategoryFilter('web')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                        planCategoryFilter === 'web'
+                          ? 'bg-cyan-600 text-white'
+                          : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <Globe className="w-3 h-3" />
+                      Web ({plans.filter(p => p.category === 'web').length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPlanCategoryFilter('n8n')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                        planCategoryFilter === 'n8n'
+                          ? 'bg-indigo-600 text-white'
+                          : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      <Workflow className="w-3 h-3" />
+                      n8n AI ({plans.filter(p => p.category === 'n8n').length})
+                    </button>
+                  </div>
+
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search plans..."
+                      value={planSearch}
+                      onChange={(e) => setPlanSearch(e.target.value)}
+                      className={`w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border ${
+                        isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                {/* Plan List Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredPlans.map((plan) => (
+                    <div
+                      key={plan.id}
+                      className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between transition-all ${
+                        isDark ? 'bg-slate-900/70 border-slate-800 hover:border-slate-700' : 'bg-slate-50 border-slate-200 shadow-xs'
+                      }`}
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
+                            plan.category === 'n8n'
+                              ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                              : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
+                          }`}>
+                            {plan.category === 'n8n' ? <Workflow className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
+                            {plan.category === 'n8n' ? 'n8n AI Plan' : 'Web App Plan'}
                           </span>
-                          <span className="text-[11px] text-slate-400">
-                            • {rev.role}, {rev.company}
-                          </span>
-                          {rev.verified && (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                              Verified
+
+                          {plan.badge && (
+                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                              {plan.badge}
                             </span>
                           )}
                         </div>
 
-                        <p className="text-xs text-slate-300 italic">
-                          "{rev.content}"
-                        </p>
-                        <div className="text-[10px] text-slate-400">
-                          Project: {rev.projectName} • Date: {rev.date}
+                        <div>
+                          <h4 className={`font-display text-base font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                            {plan.name}
+                          </h4>
+                          <p className="text-xs text-slate-400">
+                            {plan.tagline}
+                          </p>
+                        </div>
+
+                        {/* Price Row */}
+                        <div className="flex items-center gap-2 pt-1">
+                          {plan.originalPricePKR && (
+                            <span className="line-through text-slate-400 text-xs font-bold">
+                              {plan.originalPricePKR}
+                            </span>
+                          )}
+                          <span className="font-display text-lg font-black text-cyan-400">
+                            {plan.pricePKR}
+                          </span>
+                          {plan.priceUSD && (
+                            <span className="text-xs text-slate-400">
+                              / {plan.priceUSD}
+                            </span>
+                          )}
+                          <span className="ml-auto text-[10px] font-semibold text-slate-400 flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-blue-400" /> {plan.turnaround}
+                          </span>
+                        </div>
+
+                        {/* Attached Tools if any */}
+                        {plan.toolsAttached && plan.toolsAttached.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-1">
+                            {plan.toolsAttached.map((t, idx) => (
+                              <span key={idx} className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                {t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="text-[11px] text-slate-400 line-clamp-2 pt-1">
+                          {plan.features.slice(0, 3).join(' • ')}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
-                        {onUpdateReviewStatus && (
-                          <select
-                            value={rev.status}
-                            onChange={(e) => onUpdateReviewStatus(rev.id, e.target.value as 'approved' | 'pending' | 'hidden')}
-                            className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
-                              isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-                            }`}
-                          >
-                            <option value="approved">Approved & Live</option>
-                            <option value="pending">Pending</option>
-                            <option value="hidden">Hidden</option>
-                          </select>
-                        )}
+                      <div className="flex items-center justify-end gap-2 pt-4 mt-3 border-t border-slate-800/60">
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditPlan(plan)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:text-white hover:bg-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit3 className="w-3.5 h-3.5 text-cyan-400" />
+                          <span>Edit Plan</span>
+                        </button>
 
-                        {onDeleteReview && (
+                        {onDeletePlan && (
                           <button
                             type="button"
-                            onClick={() => onDeleteReview(rev.id)}
+                            onClick={() => {
+                              if (window.confirm(`Delete plan "${plan.name}" from public website?`)) {
+                                onDeletePlan(plan.id);
+                              }
+                            }}
                             className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
-                            title="Delete review"
+                            title="Delete plan"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -983,6 +1262,99 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                     </div>
                   ))}
                 </div>
+              </div>
+
+              {/* SECTION D: REAL CUSTOMER FEEDBACK MODERATION */}
+              <div className={`p-5 sm:p-7 rounded-2xl border ${
+                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
+              }`}>
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h4 className={`font-display text-base font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      Public Customer Feedback &amp; Submissions ({reviews.length})
+                    </h4>
+                    <p className="text-xs text-slate-400">
+                      Direct reviews submitted by real clients via the public website feedback modal.
+                    </p>
+                  </div>
+                </div>
+
+                {reviews.length === 0 ? (
+                  <div className="text-center py-6 text-xs text-slate-400">
+                    No customer submissions yet.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {reviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
+                          isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-0.5">
+                              {Array.from({ length: 5 }).map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`w-3.5 h-3.5 ${
+                                    i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                              {rev.author}
+                            </span>
+                            <span className="text-[11px] text-slate-400">
+                              • {rev.role}, {rev.company}
+                            </span>
+                            {rev.verified && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                Verified
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-xs text-slate-300 italic">
+                            "{rev.content}"
+                          </p>
+                          <div className="text-[10px] text-slate-400">
+                            Project: {rev.projectName} • Date: {rev.date}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          {onUpdateReviewStatus && (
+                            <select
+                              value={rev.status}
+                              onChange={(e) => onUpdateReviewStatus(rev.id, e.target.value as 'approved' | 'pending' | 'hidden')}
+                              className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
+                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
+                              }`}
+                            >
+                              <option value="approved">Approved &amp; Live</option>
+                              <option value="pending">Pending</option>
+                              <option value="hidden">Hidden</option>
+                            </select>
+                          )}
+
+                          {onDeleteReview && (
+                            <button
+                              type="button"
+                              onClick={() => onDeleteReview(rev.id)}
+                              className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
+                              title="Delete review"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -998,7 +1370,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                     <div className="flex items-center gap-2">
                       <Camera className="w-4 h-4 text-cyan-400" />
                       <h3 className={`font-display text-base sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        Founders Real Photos & Privacy Controls
+                        Founders Real Photos &amp; Privacy Controls
                       </h3>
                     </div>
                     <p className="text-xs text-slate-400 mt-0.5">
@@ -1014,7 +1386,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                     title="Remove all custom founder photos and switch to vector avatars"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove All Photos & Revert to Vectors</span>
+                    <span>Remove All Photos &amp; Revert to Vectors</span>
                   </button>
                 </div>
 
@@ -1049,12 +1421,12 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 truncate">Co-Founder & Developer</p>
+                      <p className="text-[11px] text-slate-400">Backend, Database &amp; Automations</p>
 
                       <div className="flex items-center gap-2 mt-2">
-                        <label className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer transition-colors flex items-center gap-1">
+                        <label className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer transition-colors flex items-center gap-1">
                           <Upload className="w-3 h-3" />
-                          <span>{huzaifPhoto ? 'Replace Photo' : 'Upload Exact Photo'}</span>
+                          <span>Upload Photo</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -1070,10 +1442,9 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleFounderPhotoRemove('huzaif')}
-                            className="text-[10px] text-slate-400 hover:text-red-400 transition-colors p-1"
-                            title="Remove photo"
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            Remove
                           </button>
                         )}
                       </div>
@@ -1084,11 +1455,11 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                   <div className={`p-4 rounded-xl border flex items-center gap-4 ${
                     isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
                   }`}>
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 border-blue-500/40 bg-slate-950 flex items-center justify-center">
+                    <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 border-cyan-500/40 bg-slate-950 flex items-center justify-center">
                       {muhammadPhoto ? (
                         <img src={muhammadPhoto} alt="Muhammad" className="w-full h-full object-cover" />
                       ) : (
-                        <span className="font-display font-black text-xl text-blue-400">M</span>
+                        <span className="font-display font-black text-xl text-cyan-400">M</span>
                       )}
                     </div>
 
@@ -1103,12 +1474,12 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-400 truncate">Co-Founder & Developer</p>
+                      <p className="text-[11px] text-slate-400">UI/UX, 3D Canvas &amp; Hosting</p>
 
                       <div className="flex items-center gap-2 mt-2">
-                        <label className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white cursor-pointer transition-colors flex items-center gap-1">
+                        <label className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer transition-colors flex items-center gap-1">
                           <Upload className="w-3 h-3" />
-                          <span>{muhammadPhoto ? 'Replace Photo' : 'Upload Exact Photo'}</span>
+                          <span>Upload Photo</span>
                           <input
                             type="file"
                             accept="image/*"
@@ -1124,10 +1495,9 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleFounderPhotoRemove('muhammad')}
-                            className="text-[10px] text-slate-400 hover:text-red-400 transition-colors p-1"
-                            title="Remove photo"
+                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer transition-colors"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            Remove
                           </button>
                         )}
                       </div>
@@ -1138,240 +1508,24 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             </div>
           )}
 
-          {/* TAB 5: GOOGLE SERP & CRAWLERS */}
+          {/* TAB 5: GOOGLE SERP & CRAWLER SIMULATOR */}
           {activeTab === 'seo' && (
             <div className="space-y-6">
-              {/* SERP Preview Card */}
               <div className={`p-4 sm:p-6 rounded-2xl border ${
                 isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
               }`}>
-                <div className="flex items-center gap-2 mb-3">
-                  <Globe className="w-5 h-5 text-cyan-400" />
+                <div className="flex items-center gap-2 mb-2">
+                  <Radar className="w-5 h-5 text-cyan-400 animate-pulse" />
                   <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    Google Search Engine #1 Rank & Indexing Status
+                    Google SERP, Bots &amp; AI Crawlers Hub
                   </h3>
                 </div>
-
                 <p className="text-xs text-slate-400 mb-6">
-                  Structured metadata, JSON-LD Schema, Open Graph logo, and canonical headers optimized for top Google ranking.
+                  Inspect how search engines (Googlebot, Bingbot), AI agents (GPTBot, Perplexity), and WhatsApp social scrapers index Vayrox Development.
                 </p>
 
-                {/* Google Search Live Mock Card */}
-                <div className="p-5 rounded-2xl bg-white text-slate-900 border border-slate-300 shadow-md max-w-2xl">
-                  <div className="flex items-center gap-2 text-xs text-slate-600 mb-1">
-                    <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-[10px]">
-                      V
-                    </div>
-                    <span>https://vayroxdevelopment.com</span>
-                    <span>›</span>
-                    <span className="text-slate-500">custom-web-development</span>
-                  </div>
-
-                  <h4 className="text-blue-700 hover:underline text-lg font-medium cursor-pointer">
-                    Vayrox Development — Elite Web Development Studio by Huzaif & Muhammad
-                  </h4>
-
-                  <div className="flex items-center gap-2 text-xs text-slate-700 mt-1 mb-2">
-                    <span className="text-amber-600 font-bold">Rating: 5.0 ★★★★★</span>
-                    <span>·</span>
-                    <span className="text-slate-500">28 client reviews</span>
-                    <span>·</span>
-                    <span className="text-emerald-700 font-semibold">Free 1-Yr Domain & Hosting Included</span>
-                  </div>
-
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    Custom high-performance web applications, responsive corporate websites, and cloud portals engineered by Huzaif & Muhammad. Direct WhatsApp support, transparent pricing, 1-year free cloud hosting, and free .com domain.
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-slate-100 text-xs">
-                    <div>
-                      <span className="text-blue-700 font-medium hover:underline cursor-pointer">Customer Care & Orders</span>
-                      <p className="text-[11px] text-slate-500">Track orders without Google account.</p>
-                    </div>
-                    <div>
-                      <span className="text-blue-700 font-medium hover:underline cursor-pointer">Packages & Pricing</span>
-                      <p className="text-[11px] text-slate-500">Starter $72 to Pro $300 turnkey solutions.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Web Crawlers & Bot Indexing Engine */}
-              <div className={`p-4 sm:p-6 rounded-2xl border ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-                  <div className="flex items-center gap-2">
-                    <Radar className="w-5 h-5 text-emerald-400 animate-pulse" />
-                    <div>
-                      <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        Web Crawlers & Search Bot Indexing Engine
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        Configured directives for search spiders, social media fetchers, and AI crawlers.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                      All Crawlers Active
-                    </span>
-                  </div>
-                </div>
-
-                {/* Crawler Matrix Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                  <div className={`p-3.5 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
-                        <Bot className="w-4 h-4" /> Googlebot
-                      </span>
-                      <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        200 Allowed
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Mobile & Desktop Smartphone Googlebot. Full crawl access to public pages, sitemap, and assets.
-                    </p>
-                  </div>
-
-                  <div className={`p-3.5 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
-                        <Bot className="w-4 h-4" /> Bingbot & Copilot
-                      </span>
-                      <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        200 Allowed
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Microsoft Bing and Copilot search crawlers. Auto-refreshed index with XML sitemap synchronization.
-                    </p>
-                  </div>
-
-                  <div className={`p-3.5 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4" /> AI Bots (GPTBot, Claude)
-                      </span>
-                      <span className="text-[10px] font-semibold text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-md">
-                        llms.txt Ready
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Perplexity, ChatGPT, and ClaudeBot discovery enabled via structured <code className="text-purple-300">/llms.txt</code> spec.
-                    </p>
-                  </div>
-
-                  <div className={`p-3.5 rounded-xl border ${isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                        <Radio className="w-4 h-4" /> WhatsApp & Social
-                      </span>
-                      <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-md">
-                        OG Cards Active
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Instant WhatsApp link previews, Twitter Cards, and Facebook / LinkedIn rich snippets verified.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Interactive Crawler Simulator */}
-                <div className={`p-4 rounded-xl border mb-6 ${isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-100 border-slate-300'}`}>
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-800">
-                    <div className="flex items-center gap-2">
-                      <Bot className="w-4 h-4 text-cyan-400" />
-                      <h4 className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                        Live Crawler Request Simulator
-                      </h4>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="text-[11px] text-slate-400 font-medium">Select Bot:</label>
-                      <select
-                        value={selectedBot}
-                        onChange={(e) => setSelectedBot(e.target.value as any)}
-                        className={`text-xs px-2.5 py-1 rounded-lg border font-semibold outline-none ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                        }`}
-                      >
-                        <option value="googlebot">Googlebot (Smartphone)</option>
-                        <option value="bingbot">Bingbot (Desktop)</option>
-                        <option value="gptbot">GPTBot (AI Search)</option>
-                        <option value="whatsapp">WhatsApp Link Preview Bot</option>
-                      </select>
-
-                      <label className="text-[11px] text-slate-400 font-medium ml-2">Target Path:</label>
-                      <select
-                        value={simulatedPath}
-                        onChange={(e) => setSimulatedPath(e.target.value)}
-                        className={`text-xs px-2.5 py-1 rounded-lg border font-semibold outline-none ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                        }`}
-                      >
-                        <option value="/">/ (Home View)</option>
-                        <option value="/services">/services</option>
-                        <option value="/work">/work</option>
-                        <option value="/about">/about</option>
-                        <option value="/portal">/portal (Customer Care & Orders)</option>
-                        <option value="/contact">/contact</option>
-                        <option value="/vault">/vault (Staff Admin - Disallowed)</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Simulated Terminal Response */}
-                  {(() => {
-                    const isDisallowed = simulatedPath === '/vault' || simulatedPath === '/staff';
-                    const userAgentStrings = {
-                      googlebot: 'Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko; compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/W.X.Y.Z Mobile Safari/537.36',
-                      bingbot: 'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)',
-                      gptbot: 'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)',
-                      whatsapp: 'WhatsApp/2.24.4.76 A'
-                    };
-
-                    return (
-                      <div className="font-mono text-xs space-y-2 text-slate-300 bg-[#060913] p-4 rounded-xl border border-slate-800">
-                        <div className="flex items-center justify-between text-slate-500 text-[11px] pb-2 border-b border-slate-800/80">
-                          <span>GET {simulatedPath} HTTP/2</span>
-                          <span className={isDisallowed ? 'text-amber-400 font-bold' : 'text-emerald-400 font-bold'}>
-                            {isDisallowed ? '403 DISALLOWED IN ROBOTS.TXT' : '200 OK (INDEXABLE)'}
-                          </span>
-                        </div>
-                        <p className="text-slate-400 text-[11px] break-all">
-                          <span className="text-cyan-400 font-semibold">User-Agent:</span> {userAgentStrings[selectedBot]}
-                        </p>
-                        <p className="text-slate-400 text-[11px]">
-                          <span className="text-cyan-400 font-semibold">Robots Header:</span>{' '}
-                          <span className={isDisallowed ? 'text-red-400 font-bold' : 'text-emerald-300 font-semibold'}>
-                            {isDisallowed ? 'noindex, nofollow, noarchive' : 'index, follow, max-image-preview:large, max-snippet:-1'}
-                          </span>
-                        </p>
-                        <p className="text-slate-400 text-[11px]">
-                          <span className="text-cyan-400 font-semibold">Canonical Tag:</span>{' '}
-                          <span className="text-slate-200">https://vayroxdevelopment.com{simulatedPath === '/' ? '' : simulatedPath}</span>
-                        </p>
-                        <p className="text-slate-400 text-[11px]">
-                          <span className="text-cyan-400 font-semibold">Structured Data Detected:</span>{' '}
-                          <span className="text-emerald-300">schema.org/ProfessionalService, schema.org/BreadcrumbList</span>
-                        </p>
-                        <p className="text-slate-400 text-[11px]">
-                          <span className="text-cyan-400 font-semibold">Crawl Status:</span>{' '}
-                          {isDisallowed ? (
-                            <span className="text-amber-400">Blocked by robots.txt directive "Disallow: /vault". Staff vault remains strictly confidential.</span>
-                          ) : (
-                            <span className="text-emerald-400">Allowed. HTML, JS bundles, and XML sitemap fully processed for search indexing.</span>
-                          )}
-                        </p>
-                      </div>
-                    );
-                  })()}
-                </div>
-
-                {/* Live Crawling Assets Quick View & Actions */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {/* Direct Static Files Access Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
                   {/* robots.txt Card */}
                   <div className={`p-4 rounded-xl border flex flex-col justify-between ${
                     isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
@@ -1381,10 +1535,10 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                         <span className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
                           <FileText className="w-4 h-4" /> /robots.txt
                         </span>
-                        <span className="text-[10px] text-emerald-400 font-semibold">Live & Verified</span>
+                        <span className="text-[10px] text-emerald-400 font-semibold">Ready &amp; Validated</span>
                       </div>
                       <p className="text-[11px] text-slate-400 mb-3">
-                        Configured with rules for Googlebot, Bingbot, social crawlers, AI spiders, and sitemap pointer.
+                        Allows Googlebot, Bingbot, and AI scrapers while protecting /staff private vault route.
                       </p>
                     </div>
                     <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
@@ -1420,7 +1574,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                         <span className="text-[10px] text-emerald-400 font-semibold">8 URLs Indexed</span>
                       </div>
                       <p className="text-[11px] text-slate-400 mb-3">
-                        Includes Home, Services, Work, About, Portal, Contact, Privacy, and Terms with daily & weekly frequencies.
+                        Includes Home, Services, Work, About, Portal, Contact, Privacy, and Terms with daily &amp; weekly frequencies.
                       </p>
                     </div>
                     <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
@@ -1482,7 +1636,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                 </div>
 
                 {/* Direct Google & Search Engine Submission Links */}
-                <div className="mt-4 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                   <div className="text-xs text-blue-300">
                     <span className="font-bold">Pro-tip for instant indexing:</span> Submit your sitemap directly to Google Search Console or ping Google's crawler.
                   </div>
@@ -1501,8 +1655,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
           )}
         </div>
       )}
+      </div>
     </div>
-  </div>
   );
 };
-

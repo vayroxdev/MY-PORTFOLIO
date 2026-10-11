@@ -1,11 +1,12 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { NavPage, Inquiry, ClientOrder, ClientReview } from './types';
-import { INITIAL_INQUIRIES, INITIAL_ORDERS, CLIENT_REVIEWS } from './data/studioData';
+import { NavPage, Inquiry, ClientOrder, ClientReview, PlanItem } from './types';
+import { INITIAL_INQUIRIES, INITIAL_ORDERS, CLIENT_REVIEWS, ALL_UNIFIED_PLANS } from './data/studioData';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LanguageCode } from './data/i18n';
 import { applyPageSEO } from './utils/seoAndSecurity';
+import { AIChatbotWidget } from './components/AIChatbotWidget';
 
 // HomeView is kept static for immediate First Paint
 import { HomeView } from './views/HomeView';
@@ -107,6 +108,24 @@ export default function App() {
     return CLIENT_REVIEWS;
   });
 
+  // Unified Plans Catalog State (Web + n8n plans with updated Pakistani market pricing & discounts)
+  const [plans, setPlans] = useState<PlanItem[]>(() => {
+    const CURRENT_PLANS_VER = 'vayrox_plans_v3_20k_35k_45k_65k_80k';
+    const storedVer = localStorage.getItem('vayrox_plans_version');
+    const saved = localStorage.getItem('vayrox_plans');
+    if (saved && storedVer === CURRENT_PLANS_VER) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return ALL_UNIFIED_PLANS;
+      }
+    }
+    // Update local storage to latest pricing
+    localStorage.setItem('vayrox_plans_version', CURRENT_PLANS_VER);
+    localStorage.setItem('vayrox_plans', JSON.stringify(ALL_UNIFIED_PLANS));
+    return ALL_UNIFIED_PLANS;
+  });
+
   // Prefilled contact form values when requested from Services
   const [prefilledPlan, setPrefilledPlan] = useState<string>('Plus');
   const [prefilledAddons, setPrefilledAddons] = useState<string[]>([
@@ -174,6 +193,11 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('vayrox_reviews', JSON.stringify(reviews));
   }, [reviews]);
+
+  // Persist plans
+  useEffect(() => {
+    localStorage.setItem('vayrox_plans', JSON.stringify(plans));
+  }, [plans]);
 
   // Language & Direction Sync (English-only)
   useEffect(() => {
@@ -253,6 +277,26 @@ export default function App() {
 
   const handleDeleteReview = (id: string) => {
     setReviews((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // Plan CRUD & Special Offer Handlers (Admin Panel Feature)
+  const handleAddPlan = (newPlan: PlanItem) => {
+    setPlans((prev) => [newPlan, ...prev]);
+  };
+
+  const handleUpdatePlan = (updatedPlan: PlanItem) => {
+    setPlans((prev) =>
+      prev.map((item) => (item.id === updatedPlan.id ? updatedPlan : item))
+    );
+  };
+
+  const handleDeletePlan = (planId: string) => {
+    setPlans((prev) => prev.filter((item) => item.id !== planId));
+  };
+
+  const handleResetPlans = () => {
+    setPlans(ALL_UNIFIED_PLANS);
+    localStorage.setItem('vayrox_plans', JSON.stringify(ALL_UNIFIED_PLANS));
   };
 
   // Staff gatekeeper popup trigger
@@ -345,6 +389,7 @@ export default function App() {
                   onNavigate={handleNavigate}
                   isDark={isDark}
                   onSelectPlanAndNavigate={handleSelectPlanAndNavigate}
+                  plans={plans}
                 />
               )}
 
@@ -388,9 +433,13 @@ export default function App() {
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onDeleteOrder={handleDeleteOrder}
                   reviews={reviews}
-                  onAddReview={handleCreateReview}
                   onUpdateReviewStatus={handleUpdateReviewStatus}
                   onDeleteReview={handleDeleteReview}
+                  plans={plans}
+                  onAddPlan={handleAddPlan}
+                  onUpdatePlan={handleUpdatePlan}
+                  onDeletePlan={handleDeletePlan}
+                  onResetPlans={handleResetPlans}
                 />
               )}
 
@@ -428,6 +477,13 @@ export default function App() {
             onOpenPrivacy={() => handleNavigate('privacy')}
           />
         </Suspense>
+
+        {/* Floating AI Assistant Chatbot (Questions & Scopes ₨25k AI Voice Agent & Web Plans) */}
+        <AIChatbotWidget
+          isDark={isDark}
+          onNavigate={handleNavigate}
+          onSelectPlanAndNavigate={handleSelectPlanAndNavigate}
+        />
       </div>
     </ErrorBoundary>
   );

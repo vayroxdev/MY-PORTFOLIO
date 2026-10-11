@@ -68,7 +68,7 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
     { key: 'quote_generated', label: '1. Official Quote Generated', desc: 'Scope analyzed & price ticket issued' },
     { key: 'order_confirmed', label: '2. Specification Approved', desc: 'Technical stack & wireframes locked' },
     { key: 'in_development', label: '3. Handcrafted Development', desc: 'React, Tailwind & 3D WebGL build' },
-    { key: 'testing_and_hosting', label: '4. Domain, SSL & Cloud Hosting', desc: 'Configuring 1-yr free domain & edge CDN' },
+    { key: 'testing_and_hosting', label: '4. SSL & Cloud Hosting', desc: 'Configuring 1-yr cloud hosting & edge CDN' },
     { key: 'completed', label: '5. Handover & Admin Panel Ready', desc: 'Live deployment & credentials transferred' }
   ];
 
@@ -114,28 +114,6 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
           }`}>
             No Google account signup required. Simply look up your official Order Ticket ID or client email to view project specifications, milestones, and hosting credentials.
           </p>
-
-          {/* Quick Auto Return & Navigation Controls */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('vault')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/10 border border-amber-500/20 text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer"
-              title="Auto Return to Staff Admin Vault"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Auto Return to Admin Section</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigate('home')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 hover:border-slate-500 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-            >
-              <ArrowRight className="w-3.5 h-3.5 rotate-180" />
-              <span>Return to Public Website</span>
-            </button>
-          </div>
         </div>
 
         {/* Ticket Search Bar */}
@@ -342,12 +320,8 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
                 {/* Free Included Perks */}
                 <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-1.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                    Included Complimentary Assets ($150+ Value):
+                    Included Complimentary Assets:
                   </span>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>1 Full Year Free Custom Domain (.com / .pk / .net)</span>
-                  </div>
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                     <span>1 Full Year Cloud Edge Hosting & Auto SSL</span>

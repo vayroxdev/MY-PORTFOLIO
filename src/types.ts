@@ -2,17 +2,78 @@ export type ThemeMode = 'dark' | 'light';
 
 export type NavPage = 'home' | 'services' | 'work' | 'about' | 'contact' | 'privacy' | 'terms' | 'staff' | 'vault' | 'portal' | 'not-found';
 
-export interface PlanTier {
-  id: 'starter' | 'standard' | 'plus' | 'pro';
+export type PlanCategory = 'web' | 'n8n' | 'custom';
+
+export interface PlanItem {
+  id: string;
+  category: PlanCategory;
   name: string;
   tagline: string;
   badge?: string;
   description: string;
+  originalPricePKR?: string;
+  originalPriceUSD?: string;
+  pricePKR: string;
+  priceUSD: string;
+  discountPercent?: number;
+  turnaround: string;
+  bestFor: string;
+  features: string[];
+  toolsAttached?: string[];
+  workflowSteps?: { step: string; desc: string; icon?: string }[];
+  isCustom?: boolean;
+  highlight?: boolean;
+}
+
+export interface SpecialOffer {
+  id: string;
+  title: string;
+  bannerText: string;
+  discountCode: string;
+  discountPercent: number;
+  active: boolean;
+  tagline?: string;
+  badge?: string;
+}
+
+export interface PlanTier {
+  id: 'starter' | 'standard' | 'plus' | 'pro' | string;
+  name: string;
+  tagline: string;
+  badge?: string;
+  description: string;
+  originalPriceUSD?: string;
+  originalPricePKR?: string;
   priceUSD?: string;
   pricePKR?: string;
+  discountPercent?: number;
   features: string[];
   bestFor: string;
   turnaround: string;
+  category?: PlanCategory;
+  toolsAttached?: string[];
+}
+
+export interface N8NPlan {
+  id: 'n8n-voice-agent' | 'n8n-meta-replier' | 'n8n-email-replier-poster' | 'n8n-nasa-agent' | string;
+  name: string;
+  tagline: string;
+  badge?: string;
+  originalPriceUSD?: string;
+  originalPricePKR?: string;
+  priceUSD: string;
+  pricePKR: string;
+  discountPercent?: number;
+  description: string;
+  turnaround: string;
+  bestFor: string;
+  toolsAttached: string[];
+  features: string[];
+  workflowSteps: { step: string; desc: string; icon?: string }[];
+  demoVideoUrl?: string;
+  demoImageUrl?: string;
+  accentColor: string;
+  category?: PlanCategory;
 }
 
 export interface ServiceAddon {

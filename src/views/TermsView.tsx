@@ -49,10 +49,10 @@ export const TermsView: React.FC<TermsViewProps> = ({ onNavigate, isDark }) => {
 
           <section className="space-y-2">
             <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">2.</span> Complimentary 1-Year Domain & Cloud Hosting
+              <span className="text-cyan-500">2.</span> Complimentary 1-Year Cloud Hosting
             </h2>
             <p>
-              All core packages include twelve (12) consecutive months of complimentary custom domain registration (.com, .net, or .pk subject to availability) and high-speed cloud hosting with automated SSL encryption. After the first year, domain and hosting can be renewed at cost with zero lock-in or migrated to the client's own cloud registrar.
+              All core packages include twelve (12) consecutive months of complimentary high-speed cloud edge hosting with automated SSL encryption. After the first year, hosting can be renewed at cost with zero lock-in or migrated to the client's own cloud hosting provider.
             </p>
           </section>
 

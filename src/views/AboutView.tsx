@@ -12,7 +12,10 @@ import {
   CheckCircle2,
   Cpu,
   Star,
-  Zap
+  Zap,
+  Sparkles,
+  Smartphone,
+  TrendingUp
 } from 'lucide-react';
 
 interface AboutViewProps {
@@ -36,17 +39,17 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, isDark }) => {
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border border-cyan-500/20">
           <Users className="w-3.5 h-3.5" />
-          The Engineering Studio
+          Modern Web-Development Agency
         </span>
         <h1 className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight ${
           isDark ? 'text-white' : 'text-slate-900'
         }`}>
-          Direct work by two equal developers
+          Engineering Premium Digital Experiences for Growing Businesses
         </h1>
         <p className={`text-xs sm:text-sm leading-relaxed ${
           isDark ? 'text-slate-300' : 'text-slate-600'
         }`}>
-          Vayrox Development builds clean, fast websites for your business without expensive agencies or slow middlemen. You work directly with the creators.
+          At Vayrox Development, we combine modern visual design, interactive 3D elements, and clean responsive code to help companies build a strong online presence and convert visitors into long-term clients.
         </p>
 
         {/* Global Photo / Avatar Display Switcher for Customers */}
@@ -177,36 +180,36 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate, isDark }) => {
         <div className={`p-5 sm:p-6 rounded-2xl border ${
           isDark ? 'bg-[#0A1022]/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
-          <Code2 className="w-6 h-6 text-cyan-400 mb-3" />
+          <Sparkles className="w-6 h-6 text-cyan-400 mb-3" />
           <h3 className={`font-display text-base font-bold mb-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            Zero Template Bloat
+            Modern Design &amp; 3D Effects
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Every component is authored in semantic TypeScript and CSS. Zero laggy drag-and-drop builders, giving you clean code that scales seamlessly.
+            Contemporary aesthetics, interactive 3D WebGL scenes, and fluid micro-animations that give your business a forward-thinking, memorable presence.
           </p>
         </div>
 
         <div className={`p-5 sm:p-6 rounded-2xl border ${
           isDark ? 'bg-[#0A1022]/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
-          <Cpu className="w-6 h-6 text-cyan-400 mb-3" />
+          <Smartphone className="w-6 h-6 text-cyan-400 mb-3" />
           <h3 className={`font-display text-base font-bold mb-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            Full-Stack Delivery
+            Multi-Device Responsiveness
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            From modern 3D WebGL assets to automated lead notifications, custom DNS, SSL certificates, and cloud hosting, we deliver turn-key websites ready for clients.
+            Engineered to feel native and responsive on mobile phones, tablets, and desktop displays with zero layout shift and touch-friendly controls.
           </p>
         </div>
 
         <div className={`p-5 sm:p-6 rounded-2xl border ${
           isDark ? 'bg-[#0A1022]/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
-          <ShieldCheck className="w-6 h-6 text-cyan-400 mb-3" />
+          <TrendingUp className="w-6 h-6 text-cyan-400 mb-3" />
           <h3 className={`font-display text-base font-bold mb-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            Long-Term Reliability
+            Conversion &amp; Fast Speed
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            We stand behind what we ship. Every build includes continuous monitoring, zero-downtime releases, and direct post-launch developer support.
+            Sub-second loading times, structured Google SEO schema, and intuitive customer inquiry pathways that turn site visitors into paying clients.
           </p>
         </div>
       </div>

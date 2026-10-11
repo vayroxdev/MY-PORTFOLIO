@@ -144,7 +144,7 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isDark, onOpenAccess
             <h4 className={`text-xs font-bold uppercase tracking-wider ${
               isDark ? 'text-slate-200' : 'text-slate-900'
             }`}>
-              Security & Staff
+              Security & Legal
             </h4>
             <ul className="space-y-1.5 text-xs">
               <li>
@@ -177,16 +177,6 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isDark, onOpenAccess
                   </button>
                 </li>
               )}
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('staff')}
-                  className="flex items-center gap-1.5 hover:text-cyan-500 transition-colors cursor-pointer font-medium text-slate-500 dark:text-slate-400"
-                >
-                  <Lock className="w-3.5 h-3.5 text-cyan-500" />
-                  Staff Portal Gate
-                </button>
-              </li>
               <li className="pt-1 text-[11px] text-slate-500">
                 Crafted jointly by Huzaif & Muhammad.
               </li>

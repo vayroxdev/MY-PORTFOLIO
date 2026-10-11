@@ -12,14 +12,14 @@ export interface PageMeta {
 export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   home: {
     title: 'Vayrox Development — Custom Websites & Web Studio',
-    description: 'Bespoke full-stack web studio founded by Huzaif & Muhammad. Handcrafted fast websites with 1 year free domain, cloud hosting, admin panels, and automations.',
+    description: 'Bespoke full-stack web studio founded by Huzaif & Muhammad. Handcrafted fast websites with 1 year free cloud hosting, admin panels, and automations.',
     canonicalPath: '/',
     ogType: 'website',
     breadcrumbs: [{ name: 'Home', path: '/' }]
   },
   services: {
     title: 'Web Development Pricing & Packages | Vayrox Studio',
-    description: 'Explore modular website tiers from ₨20,000 with custom frontend, inquiry admin panel, SEO setup, and free 1-year custom domain and high-speed cloud hosting.',
+    description: 'Explore modular website tiers from ₨20,000 with custom frontend, inquiry admin panel, SEO setup, and free 1-year high-speed cloud hosting.',
     canonicalPath: '/services',
     ogType: 'website',
     breadcrumbs: [
@@ -49,7 +49,7 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   },
   contact: {
     title: 'Start Your Website Project | Vayrox Development',
-    description: 'Request a project quote or consultation with Huzaif & Muhammad. Guaranteed 24-hour response, transparent pricing, and free 1-year domain and hosting included.',
+    description: 'Request a project quote or consultation with Huzaif & Muhammad. Guaranteed 24-hour response, transparent pricing, and free 1-year cloud hosting included.',
     canonicalPath: '/contact',
     ogType: 'website',
     breadcrumbs: [
@@ -69,7 +69,7 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
   },
   terms: {
     title: 'Terms of Service & Client Contract | Vayrox Studio',
-    description: 'Review terms of service, milestone deliverables, 1-year free domain and cloud hosting terms, payment schedules, and bug-fix warranty for Vayrox projects.',
+    description: 'Review terms of service, milestone deliverables, 1-year free cloud hosting terms, payment schedules, and bug-fix warranty for Vayrox projects.',
     canonicalPath: '/terms',
     ogType: 'website',
     breadcrumbs: [
