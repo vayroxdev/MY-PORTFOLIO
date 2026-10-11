@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/ai-catalog.json",
+  "name": "Vayrox Development Studio",
+  "description": "Bespoke full-stack web studio founded and engineered by Huzaif & Muhammad.",
+  "url": "https://vayroxdevelopment.com",
+  "resources": [
+    {
+      "name": "Home",
+      "url": "https://vayroxdevelopment.com/",
+      "description": "Main landing page showcasing web development services, packages, and interactive 3D hero."
+    },
+    {
+      "name": "Services",
+      "url": "https://vayroxdevelopment.com/services",
+      "description": "Detailed breakdown of development tiers and custom solutions."
+    },
+    {
+      "name": "Work Portfolio",
+      "url": "https://vayroxdevelopment.com/work",
+      "description": "Showcase of completed client projects and case studies."
+    },
+    {
+      "name": "Client Portal",
+      "url": "https://vayroxdevelopment.com/portal",
+      "description": "Order tracking and ticket status management system."
+    },
+    {
+      "name": "Contact & Quote",
+      "url": "https://vayroxdevelopment.com/contact",
+      "description": "Instant project quote calculator and direct communication channel."
+    }
+  ],
+  "llmsTxt": "https://vayroxdevelopment.com/llms.txt"
+}
