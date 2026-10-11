@@ -1,6 +1,26 @@
 <!doctype html>
 <html lang="en" class="dark">
   <head>
+    <!-- CookieHub Consent Management Platform -->
+    <script src="https://cdn.cookiehub.eu/c2/34bdcb46.js"></script>
+    <script type="text/javascript">
+      document.addEventListener("DOMContentLoaded", function(event) {
+        var cpm = {};
+        if (window.cookiehub && typeof window.cookiehub.load === 'function') {
+          window.cookiehub.load(cpm);
+        } else {
+          var checkInterval = setInterval(function() {
+            if (window.cookiehub && typeof window.cookiehub.load === 'function') {
+              window.cookiehub.load(cpm);
+              clearInterval(checkInterval);
+            }
+          }, 100);
+          // Clear interval after 10s if not loaded
+          setTimeout(function() { clearInterval(checkInterval); }, 10000);
+        }
+      });
+    </script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -8,7 +28,7 @@
     <meta http-equiv="X-XSS-Protection" content="1; mode=block" />
     <meta http-equiv="Cache-Control" content="public, max-age=0, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; worker-src 'self' blob:; frame-ancestors 'self' https://ai.studio https://*.google.com; form-action 'self' https://wa.me; base-uri 'self'; object-src 'none';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.google.com https://www.gstatic.com https://cdn.cookiehub.eu https://*.cookiehub.eu; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https: https://*.cookiehub.eu; connect-src 'self' https: wss: https://*.cookiehub.eu; worker-src 'self' blob:; frame-ancestors 'self' https://ai.studio https://*.google.com; form-action 'self' https://wa.me; base-uri 'self'; object-src 'none';" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=(), payment=(), usb=(), sync-xhr=()" />
 
