@@ -206,30 +206,14 @@
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
     </noscript>
 
-    <!-- Google Analytics 4 (GA4) Tag Loader (Deferred for zero main-thread blockage) -->
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-S84WBQWMNG"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
-      gtag('config', 'G-VAYROXDEV1', {
-        page_path: window.location.pathname,
-        send_page_view: true
-      });
 
-      // Load GA4 script on idle to maintain 95+ mobile performance score
-      if (typeof window !== 'undefined') {
-        const loadGA = function() {
-          const s = document.createElement('script');
-          s.async = true;
-          s.src = 'https://www.googletagmanager.com/gtag/js?id=G-VAYROXDEV1';
-          document.head.appendChild(s);
-        };
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(loadGA, { timeout: 2500 });
-        } else {
-          setTimeout(loadGA, 1500);
-        }
-      }
+      gtag('config', 'G-S84WBQWMNG');
     </script>
   </head>
   <body class="bg-slate-50 dark:bg-[#070C18] text-slate-900 dark:text-slate-100 antialiased selection:bg-cyan-500 selection:text-white overflow-x-hidden">

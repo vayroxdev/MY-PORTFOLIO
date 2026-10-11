@@ -163,7 +163,7 @@ export const ThreeHeroCanvas: React.FC<ThreeHeroCanvasProps> = ({ theme }) => {
 
         // Animation Loop with IntersectionObserver pausing when scrolled away
         let animationFrameId: number;
-        let clock = new THREE.Clock();
+        const startTime = performance.now();
         let isVisible = true;
 
         const observer = new IntersectionObserver(
@@ -178,7 +178,7 @@ export const ThreeHeroCanvas: React.FC<ThreeHeroCanvasProps> = ({ theme }) => {
           animationFrameId = requestAnimationFrame(animate);
           if (!isVisible) return; // Pause GPU processing when scrolled off-screen!
 
-          const elapsed = clock.getElapsedTime();
+          const elapsed = (performance.now() - startTime) / 1000;
           emblemGroup.position.y = Math.sin(elapsed * 1.5) * 0.12;
           emblemGroup.rotation.y += (targetRotationY - emblemGroup.rotation.y) * 0.05 + 0.004;
           emblemGroup.rotation.x += (targetRotationX - emblemGroup.rotation.x) * 0.05;
