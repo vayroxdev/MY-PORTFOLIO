@@ -143,6 +143,17 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
       { name: 'Home', path: '/' },
       { name: 'Our Process', path: '/process' }
     ]
+  },
+  'case-study': {
+    title: 'Project Case Study & Technical Architecture | Vayrox Development',
+    description: 'Explore the full architectural breakdown, design challenge, interactive deliverables, and live deployment for this client website build by Huzaif & Muhammad.',
+    canonicalPath: '/work',
+    ogType: 'article',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Work', path: '/work' },
+      { name: 'Case Study', path: '/work' }
+    ]
   }
 };
 

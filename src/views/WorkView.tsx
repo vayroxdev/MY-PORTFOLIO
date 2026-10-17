@@ -119,7 +119,7 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate }) => {
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono text-[#AAA69F]">
                     {project.highlights.map((h, i) => (
-                      <div key={i} className="flex items-center gap-2">
+                      <div key={`${project.id}-hl-${i}`} className="flex items-center gap-2">
                         <Check className="w-3.5 h-3.5 text-[#C47748] shrink-0" />
                         <span>{h}</span>
                       </div>

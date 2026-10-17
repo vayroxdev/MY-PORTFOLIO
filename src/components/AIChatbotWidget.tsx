@@ -602,7 +602,7 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                         <div className="flex flex-wrap gap-1">
                           {msg.recommendation.tools.slice(0, 4).map((t, idx) => (
                             <span
-                              key={idx}
+                              key={`rec-tool-${t}-${idx}`}
                               className="px-2 py-0.5 rounded-md bg-slate-800/80 border border-slate-700 text-[10px] text-slate-300"
                             >
                               {t}
@@ -625,9 +625,9 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
                   {/* Interactive Quick-Response Buttons */}
                   {msg.options && msg.options.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-1 max-w-[95%]">
-                      {msg.options.map((opt) => (
+                      {msg.options.map((opt, optIdx) => (
                         <button
-                          key={opt.value}
+                          key={`${msg.id}-opt-${opt.value}-${optIdx}`}
                           type="button"
                           onClick={() => {
                             if (opt.value === 'view-plans') {

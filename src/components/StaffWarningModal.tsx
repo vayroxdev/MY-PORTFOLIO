@@ -6,7 +6,7 @@ interface StaffWarningModalProps {
   isOpen: boolean;
   onClose: () => void;
   onConfirmStaff: () => void;
-  isDark: boolean;
+  isDark?: boolean;
   currentLanguage: LanguageCode;
 }
 
@@ -14,27 +14,22 @@ export const StaffWarningModal: React.FC<StaffWarningModalProps> = ({
   isOpen,
   onClose,
   onConfirmStaff,
-  isDark,
   currentLanguage
 }) => {
   if (!isOpen) return null;
 
-  const t = TRANSLATIONS[currentLanguage];
+  const t = TRANSLATIONS[currentLanguage] || TRANSLATIONS.en;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
       <div 
-        className={`relative w-full max-w-lg rounded-3xl p-6 sm:p-8 border shadow-2xl transition-all ${
-          isDark
-            ? 'bg-[#090F1F] border-cyan-500/30 text-white shadow-cyan-500/10'
-            : 'bg-white border-slate-300 text-slate-900 shadow-xl'
-        }`}
+        className="relative w-full max-w-lg rounded-3xl p-6 sm:p-8 border border-[rgba(234,228,218,0.14)] bg-[#151412] text-[#EAE4DA] shadow-2xl transition-all"
       >
         {/* Close Button Top Right */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition-colors"
+          className="absolute top-4 right-4 p-2 rounded-full text-[#A59C90] hover:text-[#EAE4DA] hover:bg-[#1C1A17] transition-colors cursor-pointer"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
@@ -42,15 +37,15 @@ export const StaffWarningModal: React.FC<StaffWarningModalProps> = ({
 
         {/* Header Icon */}
         <div className="flex items-center gap-4 mb-5">
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-            <ShieldAlert className="w-8 h-8" />
+          <div className="w-14 h-14 rounded-2xl bg-[#C66A3B]/15 border border-[#C66A3B]/30 flex items-center justify-center text-[#C66A3B] shrink-0">
+            <ShieldAlert className="w-7 h-7" />
           </div>
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-mono font-bold uppercase tracking-wider text-amber-500 mb-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#C66A3B]/10 border border-[#C66A3B]/20 text-[10px] font-mono font-medium uppercase tracking-wider text-[#C66A3B] mb-1">
               <AlertTriangle className="w-3 h-3" />
               Restricted Area
             </div>
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
+            <h2 className="font-serif text-xl sm:text-2xl text-[#EAE4DA]">
               {t.staffModal.warningTitle}
             </h2>
           </div>
@@ -58,16 +53,12 @@ export const StaffWarningModal: React.FC<StaffWarningModalProps> = ({
 
         {/* Explanation Text */}
         <div className="space-y-3 mb-6">
-          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <p className="text-sm leading-relaxed text-[#A59C90]">
             {t.staffModal.warningSubtitle}
           </p>
 
-          <div className={`p-3.5 rounded-xl border text-xs leading-relaxed ${
-            isDark 
-              ? 'bg-slate-800/40 border-slate-700/60 text-slate-400' 
-              : 'bg-slate-50 border-slate-200 text-slate-600'
-          }`}>
-            <span className="font-semibold text-cyan-500">For Clients & Visitors:</span> If you are looking to hire Huzaif and Muhammad, view our services, or start a project, please click <strong className="text-slate-800 dark:text-slate-200">Go Back</strong> to return to our main site.
+          <div className="p-3.5 rounded-xl border border-[rgba(234,228,218,0.1)] bg-[#1C1A17] text-xs leading-relaxed text-[#A59C90]">
+            <span className="font-semibold text-[#C66A3B]">For Clients &amp; Visitors:</span> If you are looking to hire Huzaif and Muhammad, view our services, or start a project, please click <strong className="text-[#EAE4DA]">Go Back</strong> to return to our public studio website.
           </div>
         </div>
 
@@ -77,7 +68,7 @@ export const StaffWarningModal: React.FC<StaffWarningModalProps> = ({
           <button
             type="button"
             onClick={onConfirmStaff}
-            className="flex-1 px-5 py-3 rounded-xl font-display font-bold text-xs bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white shadow-lg shadow-blue-600/30 flex items-center justify-center gap-2 cursor-pointer transition-all"
+            className="flex-1 px-5 py-3 rounded-xl font-sans font-semibold text-xs bg-[#C66A3B] hover:bg-[#A94E26] text-white shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
           >
             <KeyRound className="w-4 h-4 shrink-0" />
             <span>{t.staffModal.btnContinue}</span>
@@ -87,11 +78,7 @@ export const StaffWarningModal: React.FC<StaffWarningModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className={`flex-1 px-5 py-3 rounded-xl font-display font-semibold text-xs border flex items-center justify-center gap-2 cursor-pointer transition-all ${
-              isDark
-                ? 'border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-slate-200'
-                : 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800'
-            }`}
+            className="flex-1 px-5 py-3 rounded-xl font-sans font-semibold text-xs border border-[rgba(234,228,218,0.14)] bg-[#1C1A17] hover:bg-[#201F1B] text-[#EAE4DA] flex items-center justify-center gap-2 cursor-pointer transition-all"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             <span>{t.staffModal.btnGoBack}</span>

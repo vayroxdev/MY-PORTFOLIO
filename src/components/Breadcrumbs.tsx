@@ -31,7 +31,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ items, onNavigate, isD
         {items.map((item, index) => {
           const isLast = index === items.length - 1;
           return (
-            <li key={item.page} className="flex items-center gap-1.5">
+            <li key={`${item.page}-${index}`} className="flex items-center gap-1.5">
               <ChevronRight className="w-3 h-3 text-[#827C74]" />
               {isLast ? (
                 <span

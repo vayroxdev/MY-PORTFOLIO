@@ -1,23 +1,19 @@
 import React, { useState } from 'react';
-import { ALL_UNIFIED_PLANS, SERVICE_ADDONS, STUDIO_INFO } from '../data/studioData';
-import { PlanItem, ServiceAddon } from '../types';
+import { ALL_UNIFIED_PLANS, SERVICE_ADDONS } from '../data/studioData';
+import { PlanItem } from '../types';
 import { 
   Check, 
   ArrowRight, 
   ShieldCheck, 
-  Sparkles, 
-  Clock, 
   Gift, 
   Server, 
   Workflow, 
   Globe, 
-  Tag, 
-  MessageSquare,
-  Wrench
+  MessageSquare
 } from 'lucide-react';
 
 interface PackagePickerProps {
-  isDark: boolean;
+  isDark?: boolean;
   onSelectPlanAndNavigate: (planName: string, addons: string[]) => void;
   plans?: PlanItem[];
   preselectedPlan?: string;
@@ -26,7 +22,6 @@ interface PackagePickerProps {
 }
 
 export const PackagePicker: React.FC<PackagePickerProps> = ({
-  isDark,
   onSelectPlanAndNavigate,
   plans = ALL_UNIFIED_PLANS,
   preselectedPlan = 'plus',
@@ -44,9 +39,11 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
     );
   };
 
-  const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0] || ALL_UNIFIED_PLANS[0];
+  // Deduplicate plans strictly by id to guarantee uniqueness
+  const uniquePlans = plans.filter((p, index, self) => index === self.findIndex(t => t.id === p.id));
+  const currentPlan = uniquePlans.find((p) => p.id === selectedPlanId) || uniquePlans[0] || ALL_UNIFIED_PLANS[0];
 
-  const filteredPlans = plans.filter((p) => {
+  const filteredPlans = uniquePlans.filter((p) => {
     if (selectedCategory === 'all') return true;
     return p.category === selectedCategory;
   });
@@ -67,39 +64,35 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
   };
 
   return (
-    <div className="w-full space-y-8">
+    <div className="w-full space-y-10">
       {/* 1 Year Free Cloud Hosting Banner */}
-      <div className={`rounded-xl p-5 border flex flex-col md:flex-row items-center justify-between gap-4 ${
-        isDark 
-          ? 'bg-[#171615] border-[#2B2927]' 
-          : 'bg-[#F4F1EA] border-[#E7E3DD]'
-      }`}>
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-lg bg-[#B96545]/15 text-[#B96545] border border-[#B96545]/30 flex items-center justify-center shrink-0">
-            <Gift className="w-5 h-5" />
+      <div className="rounded-2xl p-6 border border-[rgba(244,240,232,0.12)] bg-[#20201D] flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-xl bg-[#C47748]/15 text-[#C47748] border border-[#C47748]/30 flex items-center justify-center shrink-0">
+            <Gift className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-serif text-lg text-[#191919] dark:text-[#FAF9F6]">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="font-serif text-xl sm:text-2xl text-[#F4F0E8]">
                 1 Year Free High-Speed Cloud Edge Hosting &amp; SSL
               </span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wide bg-[#B96545] text-white">
+              <span className="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-[#C47748] text-white font-semibold">
                 Included with Any Plan
               </span>
             </div>
-            <p className="text-xs text-[#6E6861] dark:text-[#9E978E] mt-0.5">
-              Zero hidden server fees. Every web build and n8n AI webhook package comes with 12 months of high-speed managed cloud edge hosting and automated SSL security.
+            <p className="text-xs sm:text-sm text-[#AAA69F] mt-1 leading-relaxed">
+              Zero hidden server fees. Every web build and n8n AI webhook package comes with 12 months of high-speed managed cloud edge hosting and automated SSL certificates.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-mono shrink-0 text-[#6E6861] dark:text-[#9E978E]">
-          <span className="flex items-center gap-1">
-            <Server className="w-3.5 h-3.5 text-[#B96545]" /> 1-Yr Free Hosting
+        <div className="flex items-center gap-4 text-xs font-mono shrink-0 text-[#AAA69F]">
+          <span className="flex items-center gap-1.5">
+            <Server className="w-4 h-4 text-[#C47748]" /> 1-Yr Hosting
           </span>
-          <span>&bull;</span>
-          <span className="flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#B96545]" /> TLS 1.3 SSL
+          <span className="text-[#6E6861]">&bull;</span>
+          <span className="flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#C47748]" /> TLS 1.3 SSL
           </span>
         </div>
       </div>
@@ -109,45 +102,39 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
         <button
           type="button"
           onClick={() => setSelectedCategory('all')}
-          className={`px-4 py-1.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+          className={`px-5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer ${
             selectedCategory === 'all'
-              ? 'bg-[#B96545] text-white font-semibold'
-              : isDark
-              ? 'text-[#9E978E] hover:text-[#FAF9F6] hover:bg-[#201F1D] border border-[#2B2927]'
-              : 'text-[#6E6861] hover:text-[#191919] hover:bg-[#F4F1EA] border border-[#E7E3DD]'
+              ? 'bg-[#C47748] text-white font-semibold shadow-md'
+              : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
           }`}
         >
-          All Packages ({plans.length})
+          All Packages ({uniquePlans.length})
         </button>
 
         <button
           type="button"
           onClick={() => setSelectedCategory('web')}
-          className={`px-4 py-1.5 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+          className={`px-5 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
             selectedCategory === 'web'
-              ? 'bg-[#B96545] text-white font-semibold'
-              : isDark
-              ? 'text-[#9E978E] hover:text-[#FAF9F6] hover:bg-[#201F1D] border border-[#2B2927]'
-              : 'text-[#6E6861] hover:text-[#191919] hover:bg-[#F4F1EA] border border-[#E7E3DD]'
+              ? 'bg-[#C47748] text-white font-semibold shadow-md'
+              : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
           }`}
         >
           <Globe className="w-3.5 h-3.5" />
-          Web Platforms ({plans.filter(p => p.category === 'web').length})
+          Web Platforms ({uniquePlans.filter(p => p.category === 'web').length})
         </button>
 
         <button
           type="button"
           onClick={() => setSelectedCategory('n8n')}
-          className={`px-4 py-1.5 rounded-lg text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+          className={`px-5 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
             selectedCategory === 'n8n'
-              ? 'bg-[#B96545] text-white font-semibold'
-              : isDark
-              ? 'text-[#9E978E] hover:text-[#FAF9F6] hover:bg-[#201F1D] border border-[#2B2927]'
-              : 'text-[#6E6861] hover:text-[#191919] hover:bg-[#F4F1EA] border border-[#E7E3DD]'
+              ? 'bg-[#C47748] text-white font-semibold shadow-md'
+              : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
           }`}
         >
           <Workflow className="w-3.5 h-3.5" />
-          n8n Automations ({plans.filter(p => p.category === 'n8n').length})
+          n8n Automations ({uniquePlans.filter(p => p.category === 'n8n').length})
         </button>
       </div>
 
@@ -159,20 +146,18 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
 
           return (
             <div
-              key={`plan-${tier.id}-${index}`}
+              key={`plan-tier-${tier.id}-${index}`}
               onClick={() => setSelectedPlanId(tier.id)}
-              className={`relative cursor-pointer rounded-xl p-5 sm:p-6 transition-all border flex flex-col justify-between h-full ${
+              className={`relative cursor-pointer rounded-2xl p-6 sm:p-7 transition-all border flex flex-col justify-between h-full group ${
                 isSelected
-                  ? 'border-[#B96545] ring-1 ring-[#B96545]/40 bg-[#B96545]/5'
-                  : isDark
-                  ? 'bg-[#171615] border-[#2B2927] hover:border-[#3D3A36]'
-                  : 'bg-[#FFFFFF] border-[#E7E3DD] hover:border-[#D1CCC4] shadow-xs'
+                  ? 'border-[#C47748] ring-1 ring-[#C47748]/50 bg-[#20201D] shadow-2xl'
+                  : 'bg-[#1C1C19] border-[rgba(244,240,232,0.1)] hover:border-[rgba(244,240,232,0.25)] hover:bg-[#20201D]'
               }`}
             >
               {/* Optional Badge */}
               {tier.badge && (
-                <div className="absolute top-4 right-4">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-[#B96545]/15 text-[#B96545] border border-[#B96545]/30">
+                <div className="absolute top-5 right-5">
+                  <span className="px-2.5 py-1 rounded text-[10px] font-mono uppercase tracking-wider bg-[#C47748]/15 text-[#C47748] border border-[#C47748]/30">
                     {tier.badge}
                   </span>
                 </div>
@@ -181,63 +166,63 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
               <div>
                 {/* Category indicator */}
                 <div className="mb-2">
-                  <span className="text-[10px] font-mono text-[#827C74] uppercase tracking-wider">
+                  <span className="text-[10px] font-mono text-[#AAA69F] uppercase tracking-widest">
                     {isN8N ? 'Automation' : 'Web App'}
                   </span>
                 </div>
 
                 {/* Plan Header */}
-                <div className="pr-16 mb-2">
-                  <h3 className="font-serif text-2xl text-[#191919] dark:text-[#FAF9F6] leading-snug">
+                <div className="pr-16 mb-3">
+                  <h3 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8] leading-snug">
                     {tier.name}
                   </h3>
                 </div>
 
                 {/* Pricing */}
-                <div className="mb-3">
+                <div className="mb-4">
                   {tier.originalPricePKR && (
-                    <div className="flex items-center gap-1.5 mb-0.5 text-xs font-mono text-[#827C74]">
+                    <div className="flex items-center gap-2 mb-1 text-xs font-mono text-[#AAA69F]">
                       <span className="line-through">{tier.originalPricePKR}</span>
                       {tier.originalPriceUSD && <span>({tier.originalPriceUSD})</span>}
                       {tier.discountPercent && (
-                        <span className="text-[#B96545] font-semibold">{tier.discountPercent}% OFF</span>
+                        <span className="text-[#C47748] font-semibold">{tier.discountPercent}% OFF</span>
                       )}
                     </div>
                   )}
 
                   <div className="flex items-baseline gap-2">
-                    <span className="font-serif text-3xl text-[#191919] dark:text-[#FAF9F6]">
+                    <span className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
                       {tier.pricePKR}
                     </span>
                     {tier.priceUSD && (
-                      <span className="text-xs font-mono text-[#6E6861] dark:text-[#9E978E]">
+                      <span className="text-xs font-mono text-[#AAA69F]">
                         / {tier.priceUSD}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <p className="text-xs font-mono text-[#B96545] mb-2">
+                <p className="text-xs font-mono text-[#C47748] mb-3">
                   {tier.tagline}
                 </p>
 
-                <p className="text-xs text-[#6E6861] dark:text-[#9E978E] leading-relaxed mb-3">
+                <p className="text-xs text-[#AAA69F] leading-relaxed mb-4">
                   {tier.description}
                 </p>
 
-                <div className="p-2 rounded bg-[#F4F1EA] dark:bg-[#1E1D1B] border border-[#E7E3DD] dark:border-[#2B2927] text-xs font-mono text-[#6E6861] dark:text-[#9E978E] mb-4">
-                  Turnaround: <strong className="text-[#191919] dark:text-[#FAF9F6]">{tier.turnaround}</strong>
+                <div className="p-3 rounded-lg bg-[#171715] border border-[rgba(244,240,232,0.08)] text-xs font-mono text-[#AAA69F] mb-5">
+                  Turnaround: <strong className="text-[#F4F0E8]">{tier.turnaround}</strong>
                 </div>
 
                 {/* Features List */}
-                <div className="space-y-1.5 mb-5 pt-3 border-t border-[#E7E3DD] dark:border-[#2B2927]">
-                  <span className="text-[10px] font-mono text-[#827C74] uppercase tracking-wider block mb-1">
+                <div className="space-y-2 mb-6 pt-4 border-t border-[rgba(244,240,232,0.08)]">
+                  <span className="text-[10px] font-mono text-[#AAA69F] uppercase tracking-wider block mb-2">
                     Deliverables:
                   </span>
                   {tier.features.slice(0, 5).map((feat, i) => (
-                    <div key={`${tier.id}-${index}-feat-${i}`} className="flex items-start gap-2 text-xs">
-                      <Check className="w-3.5 h-3.5 text-[#B96545] shrink-0 mt-0.5" />
-                      <span className="text-[#504B45] dark:text-[#C9C4BC]">{feat}</span>
+                    <div key={`feat-${tier.id}-${i}-${feat.slice(0, 10)}`} className="flex items-start gap-2.5 text-xs">
+                      <Check className="w-3.5 h-3.5 text-[#C47748] shrink-0 mt-0.5" />
+                      <span className="text-[#E0DDD5]">{feat}</span>
                     </div>
                   ))}
                 </div>
@@ -250,12 +235,10 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
                   e.stopPropagation();
                   setSelectedPlanId(tier.id);
                 }}
-                className={`w-full py-2 px-3 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1 cursor-pointer mt-auto ${
+                className={`w-full py-2.5 px-4 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 cursor-pointer mt-auto ${
                   isSelected
-                    ? 'bg-[#B96545] text-white shadow-xs'
-                    : isDark
-                    ? 'border border-[#2B2927] bg-[#1E1D1B] text-[#FAF9F6] hover:bg-[#252422]'
-                    : 'border border-[#E7E3DD] bg-[#F8F6F1] text-[#191919] hover:bg-[#EBE7DF]'
+                    ? 'bg-[#C47748] text-white shadow-md'
+                    : 'border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] hover:bg-[#252420]'
                 }`}
               >
                 <span>{isSelected ? 'Active Plan Selected ✓' : 'Select Plan'}</span>
@@ -266,36 +249,32 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
       </div>
 
       {/* Custom Automation Box */}
-      <div className={`rounded-xl p-6 sm:p-8 border ${
-        isDark ? 'bg-[#171615] border-[#2B2927]' : 'bg-[#F4F1EA] border-[#E7E3DD]'
-      }`}>
+      <div className="rounded-2xl p-6 sm:p-8 border border-[rgba(244,240,232,0.12)] bg-[#20201D] shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl text-left">
-            <span className="font-mono text-xs text-[#B96545] uppercase tracking-wider font-semibold">
+            <span className="font-mono text-xs text-[#C47748] uppercase tracking-wider font-semibold">
               Bespoke Requirements &bull; Up to ₨50,000 / $180 Max Range
             </span>
-            <h3 className="font-serif text-2xl sm:text-3xl text-[#191919] dark:text-[#FAF9F6]">
+            <h3 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8]">
               Need a Custom Automation or Web Feature?
             </h3>
-            <p className="text-xs sm:text-sm text-[#6E6861] dark:text-[#9E978E] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#AAA69F] leading-relaxed">
               Have a unique workflow, database connector, or specialized AI voice/chat agent in mind? Tell Huzaif &amp; Muhammad what you want to automate. We will build, test, and host it within your budget.
             </p>
           </div>
 
-          <div className="w-full md:w-auto shrink-0 flex flex-col gap-2">
+          <div className="w-full md:w-auto shrink-0 flex flex-col gap-2.5">
             <input
               type="text"
               value={customAutomationIdea}
               onChange={(e) => setCustomAutomationIdea(e.target.value)}
               placeholder="e.g. Sync Shopify orders to WhatsApp & Google Sheets..."
-              className={`w-full md:w-80 px-3.5 py-2.5 rounded-lg text-xs border ${
-                isDark ? 'bg-[#1F1E1C] border-[#2B2927] text-white' : 'bg-white border-[#E7E3DD] text-[#191919]'
-              }`}
+              className="w-full md:w-80 px-4 py-3 rounded-lg text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:border-[#C47748] focus:outline-none"
             />
             <button
               type="button"
               onClick={handleCustomAutomationWhatsApp}
-              className="w-full py-2.5 px-4 rounded-lg text-xs font-semibold bg-[#B96545] hover:bg-[#A15234] text-white flex items-center justify-center gap-2 cursor-pointer transition-all shadow-xs"
+              className="w-full py-3 px-4 rounded-lg text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white flex items-center justify-center gap-2 cursor-pointer transition-all shadow-md"
             >
               <MessageSquare className="w-3.5 h-3.5" />
               <span>Discuss on WhatsApp (Under ₨50k)</span>
@@ -305,98 +284,90 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
       </div>
 
       {/* Add-on Checkbox Selector */}
-      <div className={`rounded-xl p-6 sm:p-8 border ${
-        isDark ? 'bg-[#171615] border-[#2B2927]' : 'bg-[#FFFFFF] border-[#E7E3DD] shadow-xs'
-      }`}>
+      <div className="rounded-2xl p-6 sm:p-8 border border-[rgba(244,240,232,0.12)] bg-[#20201D] shadow-xl">
         <div className="mb-6">
-          <h3 className="font-serif text-2xl sm:text-3xl text-[#191919] dark:text-[#FAF9F6]">
+          <h3 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8]">
             Studio Add-Ons &amp; Infrastructure
           </h3>
-          <p className="text-xs sm:text-sm text-[#6E6861] dark:text-[#9E978E] mt-1">
+          <p className="text-xs sm:text-sm text-[#AAA69F] mt-1">
             Pair with your {currentPlan.name} for complete commercial readiness.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {SERVICE_ADDONS.map((addon) => {
+          {SERVICE_ADDONS.map((addon, aIdx) => {
             const isChecked = selectedAddonIds.includes(addon.id);
             return (
-              <label
-                key={`addon-${addon.id}`}
+              <div
+                key={`addon-option-${addon.id}-${aIdx}`}
                 onClick={() => toggleAddon(addon.id)}
-                className={`flex items-start gap-3 p-4 rounded-lg border cursor-pointer transition-all ${
+                className={`flex items-start gap-3.5 p-4 rounded-xl border cursor-pointer transition-all ${
                   isChecked
-                    ? 'border-[#B96545] bg-[#B96545]/5 ring-1 ring-[#B96545]/30'
-                    : isDark
-                    ? 'border-[#2B2927] bg-[#1E1D1B] hover:border-[#3D3A36]'
-                    : 'border-[#E7E3DD] bg-[#F8F6F1] hover:border-[#D1CCC4]'
+                    ? 'border-[#C47748] bg-[#C47748]/10 ring-1 ring-[#C47748]/40'
+                    : 'border-[rgba(244,240,232,0.1)] bg-[#171715] hover:border-[rgba(244,240,232,0.25)]'
                 }`}
               >
                 <div
                   className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 transition-colors ${
                     isChecked
-                      ? 'bg-[#B96545] text-white'
-                      : isDark
-                      ? 'border border-[#3D3A36] bg-[#171615]'
-                      : 'border border-[#D1CCC4] bg-white'
+                      ? 'bg-[#C47748] text-white'
+                      : 'border border-[rgba(244,240,232,0.2)] bg-[#20201D]'
                   }`}
                 >
                   {isChecked && <Check className="w-3 h-3 stroke-[3]" />}
                 </div>
 
                 <div>
-                  <h4 className="text-xs font-semibold text-[#191919] dark:text-[#FAF9F6]">
+                  <h4 className="text-xs font-semibold text-[#F4F0E8]">
                     {addon.title}
                   </h4>
-                  <p className="text-[11px] text-[#6E6861] dark:text-[#9E978E] mt-1 leading-relaxed">
+                  <p className="text-[11px] text-[#AAA69F] mt-1 leading-relaxed">
                     {addon.description}
                   </p>
                 </div>
-              </label>
+              </div>
             );
           })}
         </div>
       </div>
 
       {/* Selected Scope Summary */}
-      <div className={`rounded-xl p-6 sm:p-8 border flex flex-col lg:flex-row lg:items-center justify-between gap-6 ${
-        isDark ? 'bg-[#171615] border-[#2B2927]' : 'bg-[#F4F1EA] border-[#E7E3DD]'
-      }`}>
+      <div className="rounded-2xl p-6 sm:p-8 border border-[rgba(244,240,232,0.12)] bg-[#20201D] flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-xl">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-[#B96545] text-white">
+            <span className="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase bg-[#C47748] text-white font-semibold">
               Selected Scope
             </span>
-            <span className="text-xs font-mono text-[#6E6861] dark:text-[#9E978E]">
+            <span className="text-xs font-mono text-[#AAA69F]">
               Custom Studio Deliverable
             </span>
           </div>
 
-          <h4 className="font-serif text-2xl sm:text-3xl text-[#191919] dark:text-[#FAF9F6]">
+          <h4 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8]">
             {currentPlan.name} + {selectedAddonIds.length} Add-on{selectedAddonIds.length !== 1 ? 's' : ''}
           </h4>
 
           <div className="flex items-baseline gap-2 pt-1">
-            <span className="font-serif text-3xl text-[#B96545]">
+            <span className="font-serif text-3xl sm:text-4xl text-[#C47748]">
               {currentPlan.pricePKR} ({currentPlan.priceUSD})
             </span>
           </div>
 
-          <p className="text-xs text-[#6E6861] dark:text-[#9E978E] max-w-xl leading-relaxed">
+          <p className="text-xs text-[#AAA69F] max-w-xl leading-relaxed">
             Engineered directly by Huzaif &amp; Muhammad. Handcrafted code, private inquiry admin panel, and 12 months of high-speed cloud edge hosting included.
           </p>
         </div>
 
-        <div className="shrink-0 flex flex-col items-start lg:items-end gap-1.5">
+        <div className="shrink-0 flex flex-col items-start lg:items-end gap-2">
           <button
             type="button"
             onClick={handleRequestScope}
-            className="px-6 py-3 rounded-lg text-xs font-semibold bg-[#B96545] hover:bg-[#A15234] text-white shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-all"
+            className="px-7 py-3.5 rounded-lg text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-all"
           >
             <span>Proceed to Scope &amp; Quote</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </button>
-          <span className="text-[10px] font-mono text-[#827C74]">
+          <span className="text-[10px] font-mono text-[#AAA69F]">
             Free consultation &bull; Direct WhatsApp reply
           </span>
         </div>

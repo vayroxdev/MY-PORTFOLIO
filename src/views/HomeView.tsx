@@ -493,12 +493,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {displayReviews.map((rev) => (
-              <div key={rev.id} className="p-8 rounded-2xl bg-[#20201D] border border-[rgba(244,240,232,0.1)] space-y-6 flex flex-col justify-between">
+            {displayReviews.map((rev, revIdx) => (
+              <div key={`${rev.id}-${revIdx}`} className="p-8 rounded-2xl bg-[#20201D] border border-[rgba(244,240,232,0.1)] space-y-6 flex flex-col justify-between">
                 <div className="space-y-4">
                   <div className="flex items-center gap-1 text-[#C47748]">
                     {[...Array(rev.rating || 5)].map((_, i) => (
-                      <Star key={i} className="w-4 h-4 fill-current" />
+                      <Star key={`${rev.id}-star-${i}`} className="w-4 h-4 fill-current" />
                     ))}
                   </div>
                   <p className="font-serif text-xl sm:text-2xl text-[#F4F0E8] leading-relaxed">

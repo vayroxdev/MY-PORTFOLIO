@@ -38,11 +38,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // Studio navigation items
   const navItems: { label: string; href: string; page: NavPage }[] = [
-    { label: 'Home', href: '/', page: 'home' },
     { label: 'Work', href: '/work', page: 'work' },
     { label: 'Services', href: '/services', page: 'services' },
     { label: 'About Us', href: '/about', page: 'about' },
-    { label: 'Process', href: '/services', page: 'services' },
+    { label: 'Process', href: '/process', page: 'process' },
     { label: 'FAQ', href: '/faq', page: 'faq' },
     { label: 'Contact', href: '/contact', page: 'contact' },
   ];
@@ -97,11 +96,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           aria-label="Main Navigation"
           className="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-medium"
         >
-          {navItems.map((item) => {
+          {navItems.map((item, idx) => {
             const isActive = currentPage === item.page;
             return (
               <a
-                key={item.href}
+                key={`${item.page}-${idx}`}
                 href={item.href}
                 onClick={(e) => handleNavClick(e, item.page)}
                 className={`px-3 py-1.5 rounded-lg text-sm transition-all duration-150 cursor-pointer ${
@@ -222,11 +221,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               Home
             </a>
-            {navItems.map((item) => {
+            {navItems.map((item, idx) => {
               const isActive = currentPage === item.page;
               return (
                 <a
-                  key={item.href}
+                  key={`mobile-nav-${item.page}-${idx}`}
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.page)}
                   className={`px-3.5 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between transition-colors ${

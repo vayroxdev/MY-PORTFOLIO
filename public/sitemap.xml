@@ -28,6 +28,39 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
+  <!-- Process & Workflow -->
+  <url>
+    <loc>https://vayrox.netlify.app/process</loc>
+    <lastmod>2026-10-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- Frequently Asked Questions -->
+  <url>
+    <loc>https://vayrox.netlify.app/faq</loc>
+    <lastmod>2026-10-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- Dedicated Case Studies -->
+  <url>
+    <loc>https://vayrox.netlify.app/work/am-wear</loc>
+    <lastmod>2026-10-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://vayrox.netlify.app/work/spicy-corner</loc>
+    <lastmod>2026-10-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://vayrox.netlify.app/work/irfan-construction</loc>
+    <lastmod>2026-10-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
   <!-- Customer Care & Orders -->
   <url>
     <loc>https://vayrox.netlify.app/portal</loc>

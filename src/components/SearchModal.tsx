@@ -159,9 +159,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               No matching resources found for &ldquo;{query}&rdquo;.
             </div>
           ) : (
-            results.map((item) => (
+            results.map((item, idx) => (
               <button
-                key={item.id}
+                key={`${item.id}-${idx}`}
                 type="button"
                 onClick={() => handleSelect(item.targetPage)}
                 className={`w-full text-left p-3 rounded-lg flex items-start justify-between gap-3 transition-colors cursor-pointer group ${

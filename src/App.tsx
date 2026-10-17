@@ -14,6 +14,7 @@ import { HomeView } from './views/HomeView';
 // Code-split secondary views for ultra-fast mobile loading
 const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
 const WorkView = lazy(() => import('./views/WorkView').then(m => ({ default: m.WorkView })));
+const CaseStudyView = lazy(() => import('./views/CaseStudyView').then(m => ({ default: m.CaseStudyView })));
 const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
 const FAQView = lazy(() => import('./views/FAQView').then(m => ({ default: m.FAQView })));
 const ProcessView = lazy(() => import('./views/ProcessView').then(m => ({ default: m.ProcessView })));
@@ -34,6 +35,7 @@ const CookieConsent = lazy(() => import('./components/CookieConsent').then(m => 
 const getPageFromPathname = (pathname: string): NavPage => {
   const clean = pathname.replace(/^\//, '').toLowerCase();
   if (!clean || clean === 'home') return 'home';
+  if (clean.startsWith('work/') || clean.startsWith('case-study/')) return 'case-study';
   if (['services', 'pricing'].includes(clean)) return 'services';
   if (['work', 'portfolio', 'projects'].includes(clean)) return 'work';
   if (['about', 'founders', 'team'].includes(clean)) return 'about';
@@ -55,6 +57,22 @@ export default function App() {
     }
     return 'home';
   });
+
+  // Selected Project for Dedicated Case Studies
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const clean = window.location.pathname.replace(/^\//, '').toLowerCase();
+      if (clean.startsWith('work/')) return clean.replace('work/', '');
+      if (clean.startsWith('case-study/')) return clean.replace('case-study/', '');
+    }
+    return 'am-wear';
+  });
+
+  const handleSelectProject = (projectId: string) => {
+    setSelectedProjectId(projectId);
+    setCurrentPage('case-study');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Theme State (Dark by default, persisted in localStorage)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -164,12 +182,16 @@ export default function App() {
     applyPageSEO(currentPage);
 
     // Sync clean pushState URL for multi-page routing
-    const targetPath = currentPage === 'home' ? '/' : `/${currentPage}`;
+    const targetPath = currentPage === 'home' 
+      ? '/' 
+      : currentPage === 'case-study' 
+      ? `/work/${selectedProjectId}` 
+      : `/${currentPage}`;
 
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ page: currentPage }, '', targetPath);
     }
-  }, [currentPage]);
+  }, [currentPage, selectedProjectId]);
 
   // Global Ctrl + K Keyboard Shortcut for Search Modal (Item 47)
   useEffect(() => {
@@ -378,6 +400,7 @@ export default function App() {
               currentLanguage={currentLanguage}
               reviews={reviews}
               onAddReview={handleCreateReview}
+              onSelectProject={handleSelectProject}
             />
           ) : (
             <Suspense fallback={
@@ -398,7 +421,18 @@ export default function App() {
               )}
 
               {currentPage === 'work' && (
-                <WorkView onNavigate={handleNavigate} />
+                <WorkView 
+                  onNavigate={handleNavigate} 
+                  onSelectProject={handleSelectProject}
+                />
+              )}
+
+              {currentPage === 'case-study' && (
+                <CaseStudyView
+                  projectId={selectedProjectId}
+                  onNavigate={handleNavigate}
+                  onSelectProject={handleSelectProject}
+                />
               )}
 
               {currentPage === 'about' && (

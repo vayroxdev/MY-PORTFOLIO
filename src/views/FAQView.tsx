@@ -113,8 +113,8 @@ export const FAQView: React.FC<FAQViewProps> = ({ onNavigate }) => {
           ) : filteredFaqs.length === 0 ? (
             <div className="py-12 text-center text-xs font-mono text-[#AAA69F]">No questions found.</div>
           ) : (
-            filteredFaqs.map((faq) => (
-              <div key={faq.id} className="border border-[rgba(244,240,232,0.12)] rounded-lg overflow-hidden bg-[#20201D]">
+            filteredFaqs.map((faq, i) => (
+              <div key={`${faq.id}-${i}`} className="border border-[rgba(244,240,232,0.12)] rounded-lg overflow-hidden bg-[#20201D]">
                 <button
                   onClick={() => setOpenId(openId === faq.id ? null : faq.id)}
                   className="w-full px-6 py-4 flex items-center justify-between text-left text-sm font-medium text-[#F4F0E8]"

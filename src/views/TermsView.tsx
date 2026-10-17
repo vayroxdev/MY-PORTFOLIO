@@ -1,113 +1,91 @@
 import React from 'react';
 import { NavPage } from '../types';
 import { STUDIO_INFO } from '../data/studioData';
-import { FileText, CheckCircle2, ShieldCheck, Clock, ArrowLeft } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 
 interface TermsViewProps {
   onNavigate: (page: NavPage) => void;
-  isDark: boolean;
+  isDark?: boolean;
 }
 
-export const TermsView: React.FC<TermsViewProps> = ({ onNavigate, isDark }) => {
+export const TermsView: React.FC<TermsViewProps> = ({ onNavigate }) => {
   return (
-    <div className="w-full">
-      {/* Breadcrumb Navigation */}
+    <div className="w-full pb-24 bg-[#10100F] text-[#EAE4DA] min-h-screen">
       <Breadcrumbs
         items={[{ name: 'Terms of Service', page: 'terms' }]}
         onNavigate={onNavigate}
-        isDark={isDark}
+        isDark={true}
       />
 
-      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
+      <div className="w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 space-y-12">
         {/* Header */}
-        <div className="text-center space-y-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-500 border border-cyan-500/20">
+        <div className="text-left space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-mono font-medium tracking-wide border border-[#C66A3B]/30 bg-[#1C1A17] text-[#C66A3B]">
             <FileText className="w-3.5 h-3.5" />
-            Client Agreement & Policies
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Studio Terms of Service
+            <span>Studio Agreement &bull; Commercial Standards</span>
+          </div>
+          <h1 className="font-serif text-4xl sm:text-6xl text-[#EAE4DA] tracking-tight">
+            Terms of Service
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Effective Date: September 2026 • Published by Vayrox Development
+          <p className="text-xs sm:text-sm font-mono text-[#A59C90]">
+            Effective Date: October 2026 &bull; Published by Vayrox Development
           </p>
         </div>
 
         {/* Content Body */}
-        <div className={`p-6 sm:p-10 rounded-2xl border space-y-8 leading-relaxed text-xs sm:text-sm ${
-          isDark ? 'bg-slate-900/60 border-slate-800 text-slate-300' : 'bg-white border-slate-200 text-slate-700 shadow-sm'
-        }`}>
-          <section className="space-y-2">
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">1.</span> Scope of Web Services
+        <div className="p-8 sm:p-12 rounded-3xl border border-[rgba(234,228,218,0.12)] bg-[#151412] space-y-8 leading-relaxed text-sm text-[#A59C90] shadow-xl">
+          <section className="space-y-3">
+            <h2 className="font-serif text-2xl text-[#EAE4DA] flex items-center gap-2">
+              <span className="text-[#C66A3B]">1.</span> Scope of Web Services
             </h2>
             <p>
               Vayrox Development crafts custom software, web platforms, and automated workflows. Each commission includes design mockups, responsive development, testing across modern browsers, and deployment to high-availability infrastructure as specified in your proposal.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">2.</span> Complimentary 1-Year Cloud Hosting
+          <section className="space-y-3">
+            <h2 className="font-serif text-2xl text-[#EAE4DA] flex items-center gap-2">
+              <span className="text-[#C66A3B]">2.</span> Complimentary 1-Year Cloud Hosting
             </h2>
             <p>
-              All core packages include twelve (12) consecutive months of complimentary high-speed cloud edge hosting with automated SSL encryption. After the first year, hosting can be renewed at cost with zero lock-in or migrated to the client's own cloud hosting provider.
+              All core packages include twelve (12) consecutive months of complimentary high-speed cloud edge hosting with automated SSL encryption. After the first year, hosting can be renewed at cost with zero lock-in or migrated to the client&apos;s own cloud hosting provider.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">3.</span> Milestone Payments & Project Delivery
+          <section className="space-y-3">
+            <h2 className="font-serif text-2xl text-[#EAE4DA] flex items-center gap-2">
+              <span className="text-[#C66A3B]">3.</span> Milestone Approvals &amp; Revisions
             </h2>
             <p>
-              Projects typically adhere to a transparent milestone schedule: 50% initial kickoff deposit upon project scope sign-off, and 50% final balance upon client approval and live production cutover. Source code and administrative credentials are transferred upon full settlement.
+              Projects proceed through transparent stages: Discovery, Planning &amp; UX, Development, and Launch. Each milestone requires client sign-off. We provide iterative refinement rounds during the active build phase to ensure complete satisfaction before public deployment.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">4.</span> Post-Launch Warranty & Bug-Fix Guarantee
+          <section className="space-y-3">
+            <h2 className="font-serif text-2xl text-[#EAE4DA] flex items-center gap-2">
+              <span className="text-[#C66A3B]">4.</span> Intellectual Property Transfer
             </h2>
             <p>
-              Every delivered site includes a 30-day post-launch warranty during which any defect, layout flaw, or functional discrepancy from the agreed specification is rectified immediately at zero charge.
+              Upon receipt of final project payment, all custom design files, frontend code, database schemas, and credentials become the exclusive intellectual property of the client.
             </p>
           </section>
 
-          <section className="space-y-2">
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">5.</span> Client Intellectual Property & Independence
+          <section className="space-y-3">
+            <h2 className="font-serif text-2xl text-[#EAE4DA] flex items-center gap-2">
+              <span className="text-[#C66A3B]">5.</span> Direct Founder Support
             </h2>
             <p>
-              Clients hold 100% full intellectual property ownership of their website code, digital assets, and databases upon final settlement. Vayrox Development never imposes vendor lock-in or proprietary licensing hurdles.
-            </p>
-          </section>
-
-          <section className="space-y-2">
-            <h2 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="text-cyan-500">6.</span> Studio Contact Information
-            </h2>
-            <p>
-              For legal notices, contract modifications, or invoice inquiries, contact founders Huzaif and Muhammad directly via email at{' '}
-              <a href={`mailto:${STUDIO_INFO.email}`} className="text-cyan-500 underline font-semibold">
+              Clients communicate directly with founders Huzaif and Muhammad through WhatsApp or email at{' '}
+              <a
+                href={`mailto:${STUDIO_INFO.email}`}
+                className="text-[#C66A3B] font-semibold underline hover:text-[#A94E26]"
+              >
                 {STUDIO_INFO.email}
               </a>{' '}
-              or via WhatsApp at{' '}
-              <a href="https://wa.me/923278280873" className="text-cyan-500 underline font-semibold">
-                +92 327 8280873
-              </a>.
+              for ongoing post-launch warranty and technical questions.
             </p>
           </section>
-        </div>
-
-        <div className="flex justify-center pt-2">
-          <button
-            type="button"
-            onClick={() => onNavigate('contact')}
-            className="px-6 py-3 rounded-xl font-display font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2 cursor-pointer"
-          >
-            Start Your Commissioned Build
-          </button>
         </div>
       </div>
     </div>

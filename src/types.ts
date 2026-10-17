@@ -1,6 +1,6 @@
 export type ThemeMode = 'dark' | 'light';
 
-export type NavPage = 'home' | 'services' | 'work' | 'about' | 'process' | 'faq' | 'contact' | 'privacy' | 'terms' | 'staff' | 'vault' | 'portal' | 'not-found';
+export type NavPage = 'home' | 'services' | 'work' | 'about' | 'process' | 'faq' | 'contact' | 'privacy' | 'terms' | 'staff' | 'vault' | 'portal' | 'case-study' | 'not-found';
 
 export type PlanCategory = 'web' | 'n8n' | 'custom';
 
