@@ -191,6 +191,9 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
     setTimeout(() => {
       const cleanInput = sanitizeInput(password.trim()).toLowerCase();
       if (cleanInput === STAFF_MASTER_PASSWORD.toLowerCase()) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('vayrox_staff_authed', 'true');
+        }
         onSetAuthenticated(true);
         setErrorMessage('');
       } else {
@@ -201,6 +204,9 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   };
 
   const handleLogout = () => {
+    if (typeof window !== 'undefined') {
+      sessionStorage.removeItem('vayrox_staff_authed');
+    }
     onSetAuthenticated(false);
     setPassword('');
   };
@@ -334,69 +340,62 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
       {!isAuthenticated ? (
         <div className="max-w-md mx-auto space-y-6">
           {/* Header */}
-          <div className="text-center space-y-2.5">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-400 flex items-center justify-center shadow-lg shadow-cyan-500/10">
+          <div className="text-center space-y-3">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#C47748]/15 border border-[#C47748]/30 text-[#C47748] flex items-center justify-center shadow-lg shadow-black/40">
               <Lock className="w-7 h-7" />
             </div>
 
-            <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-cyan-500/10 text-cyan-500 dark:text-cyan-400 border border-cyan-500/20">
-              Staff Only
-            </span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-medium tracking-wide bg-[#20201D] text-[#C47748] border border-[#C47748]/30">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#C47748]" />
+              <span>Private Gate &bull; /admin/hm</span>
+            </div>
 
-            <h1 className={`font-display text-2xl sm:text-3xl font-extrabold tracking-tight ${
-              isDark ? 'text-white' : 'text-slate-900'
-            }`}>
+            <h1 className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
               Staff Admin Login
             </h1>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-              This area is for <strong className="text-cyan-500">Huzaif &amp; Muhammad</strong>. Please type your master password to continue.
+            <p className="font-sans text-xs sm:text-sm text-[#AAA69F] max-w-sm mx-auto leading-relaxed">
+              Command center restricted to <strong className="text-[#C47748]">Huzaif &amp; Muhammad</strong>. Enter your master password to unlock pipeline controls.
             </p>
           </div>
 
           {/* Form */}
           <form
             onSubmit={handleVerify}
-            className={`p-6 sm:p-7 rounded-2xl border space-y-4 ${
-              isDark ? 'bg-[#090F1F] border-slate-800 shadow-2xl' : 'bg-white border-slate-200 shadow-xl'
-            }`}
+            className="p-6 sm:p-8 rounded-3xl border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] shadow-2xl space-y-4"
           >
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2 font-mono">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <label className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+            <div className="space-y-1.5 text-left">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <label className="text-[#AAA69F]">
                   Admin Password
                 </label>
-                <span className="text-[10px] text-cyan-500 font-mono">Private</span>
+                <span className="text-[10px] text-[#C47748]">Private Key</span>
               </div>
 
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Type your password"
+                  placeholder="Enter master password..."
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
                     if (errorMessage) setErrorMessage('');
                   }}
                   autoFocus
-                  className={`w-full pl-4 pr-11 py-2.5 rounded-xl text-xs font-mono border focus:outline-none focus:ring-2 focus:ring-cyan-500 transition-all ${
-                    isDark
-                      ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500'
-                      : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
-                  }`}
+                  className="w-full pl-4 pr-11 py-3 rounded-xl text-sm font-mono border border-[rgba(244,240,232,0.16)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748] focus:ring-1 focus:ring-[#C47748] transition-all"
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAA69F] hover:text-[#F4F0E8] p-1 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -406,7 +405,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             <button
               type="submit"
               disabled={isVerifying || !password.trim()}
-              className="w-full py-2.5 rounded-xl font-display font-bold text-xs bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shadow-md shadow-cyan-500/20"
+              className="w-full py-3.5 px-5 rounded-xl font-sans font-semibold text-xs sm:text-sm bg-[#C47748] hover:bg-[#B0653B] text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
             >
               {isVerifying ? (
                 <span>Unlocking Vault...</span>
@@ -435,8 +434,8 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
                   Master Key Verified
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Authenticated session for <strong className="text-cyan-400">Huzaif &amp; Muhammad</strong>.
+              <p className="text-xs text-[#AAA69F] mt-0.5">
+                Authenticated session for <strong className="text-[#C47748]">Huzaif &amp; Muhammad</strong>.
               </p>
             </div>
 
@@ -444,7 +443,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('portal')}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 hover:bg-cyan-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#C47748]/10 border border-[#C47748]/25 text-[#C47748] hover:bg-[#C47748]/20 transition-colors flex items-center gap-1.5 cursor-pointer"
                 title="Jump directly to Customer Care Portal"
               >
                 <Package className="w-3.5 h-3.5" />
@@ -454,11 +453,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('home')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1.5 cursor-pointer ${
-                  isDark
-                    ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-                }`}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[rgba(244,240,232,0.15)] bg-[#20201D] text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#252421] transition-colors flex items-center gap-1.5 cursor-pointer"
                 title="Return to Public Website"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
@@ -468,13 +463,9 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               <button
                 type="button"
                 onClick={handleExportJSON}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border flex items-center gap-1.5 cursor-pointer ${
-                  isDark
-                    ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
-                    : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
-                }`}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[rgba(244,240,232,0.15)] bg-[#20201D] text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#252421] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-cyan-400" />
+                <Download className="w-3.5 h-3.5 text-[#C47748]" />
                 Export Leads
               </button>
 
@@ -490,14 +481,14 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[rgba(244,240,232,0.1)] pb-3">
             <button
               type="button"
               onClick={() => setActiveTab('inquiries')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'inquiries'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
               }`}
             >
               <Mail className="w-3.5 h-3.5" />
@@ -510,8 +501,8 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               onClick={() => setActiveTab('orders')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'orders'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
               }`}
             >
               <Package className="w-3.5 h-3.5" />
@@ -525,11 +516,11 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               onClick={() => setActiveTab('plans')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'plans'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
               }`}
             >
-              <Tag className="w-3.5 h-3.5 text-rose-400" />
+              <Tag className="w-3.5 h-3.5 text-[#C47748]" />
               <span>Plans &amp; Offers Suite (30% OFF)</span>
               <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{plans.length}</span>
             </button>
@@ -539,8 +530,8 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               onClick={() => setActiveTab('photos')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'photos'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -552,8 +543,8 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               onClick={() => setActiveTab('seo')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'seo'
-                  ? 'bg-blue-600 text-white shadow-md shadow-blue-600/20'
-                  : isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
               }`}
             >
               <Globe className="w-3.5 h-3.5" />
@@ -566,31 +557,25 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
             <div className="space-y-6">
               {/* Quick Metrics Bar */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className={`p-4 rounded-xl border ${
-                  isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-                }`}>
-                  <div className="text-[11px] font-semibold text-slate-400">Total Client Leads</div>
-                  <div className={`font-display text-2xl font-black mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                  <div className="text-[11px] font-semibold text-[#AAA69F]">Total Client Leads</div>
+                  <div className="font-serif text-2xl font-bold mt-1 text-[#F4F0E8]">
                     {inquiries.length}
                   </div>
-                  <div className="text-[10px] text-cyan-400 mt-0.5">Direct intake requests</div>
+                  <div className="text-[10px] text-[#C47748] mt-0.5">Direct intake requests</div>
                 </div>
 
-                <div className={`p-4 rounded-xl border ${
-                  isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-                }`}>
-                  <div className="text-[11px] font-semibold text-slate-400">Target Email Receiver</div>
-                  <div className="font-mono text-xs font-bold text-cyan-400 mt-1 truncate">
+                <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                  <div className="text-[11px] font-semibold text-[#AAA69F]">Target Email Receiver</div>
+                  <div className="font-mono text-xs font-bold text-[#C47748] mt-1 truncate">
                     {STUDIO_INFO.email}
                   </div>
                   <div className="text-[10px] text-emerald-400 mt-0.5">Active Studio Dispatch</div>
                 </div>
 
-                <div className={`p-4 rounded-xl border ${
-                  isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-                }`}>
-                  <div className="text-[11px] font-semibold text-slate-400">Founders on Duty</div>
-                  <div className={`font-display text-sm font-bold mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                  <div className="text-[11px] font-semibold text-[#AAA69F]">Founders on Duty</div>
+                  <div className="font-serif text-base font-bold mt-1 text-[#F4F0E8]">
                     Huzaif &amp; Muhammad
                   </div>
                   <div className="text-[10px] text-emerald-400 mt-0.5">Available for scoping</div>
@@ -598,37 +583,31 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
               </div>
 
               {/* Inquiry List & Management */}
-              <div className={`rounded-2xl border p-4 sm:p-6 ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
+              <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
                   <div>
-                    <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    <h3 className="font-serif text-xl font-bold text-[#F4F0E8]">
                       Client Inquiries &amp; Briefs
                     </h3>
-                    <p className="text-xs text-slate-400">Manage client proposals, scopes, and direct contacts.</p>
+                    <p className="text-xs text-[#AAA69F]">Manage client proposals, scopes, and direct contacts.</p>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 sm:w-56">
-                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#AAA69F]" />
                       <input
                         type="text"
                         placeholder="Search leads..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className={`w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border focus:outline-none focus:ring-1 focus:ring-cyan-500 ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                        }`}
+                        className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748] focus:ring-1 focus:ring-[#C47748]"
                       />
                     </div>
 
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs border focus:outline-none cursor-pointer ${
-                        isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                      }`}
+                      className="px-2.5 py-1.5 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:outline-none focus:border-[#C47748] cursor-pointer"
                     >
                       <option value="all">All Status</option>
                       <option value="new">New</option>

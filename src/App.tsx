@@ -7,6 +7,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LanguageCode } from './data/i18n';
 import { applyPageSEO } from './utils/seoAndSecurity';
 import { AIChatbotWidget } from './components/AIChatbotWidget';
+import { CinematicPageWrapper } from './components/CinematicPageWrapper';
 
 // HomeView is kept static for immediate First Paint
 import { HomeView } from './views/HomeView';
@@ -14,7 +15,6 @@ import { HomeView } from './views/HomeView';
 // Code-split secondary views for ultra-fast mobile loading
 const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
 const WorkView = lazy(() => import('./views/WorkView').then(m => ({ default: m.WorkView })));
-const CaseStudyView = lazy(() => import('./views/CaseStudyView').then(m => ({ default: m.CaseStudyView })));
 const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
 const FAQView = lazy(() => import('./views/FAQView').then(m => ({ default: m.FAQView })));
 const ProcessView = lazy(() => import('./views/ProcessView').then(m => ({ default: m.ProcessView })));
@@ -33,9 +33,8 @@ const CookieConsent = lazy(() => import('./components/CookieConsent').then(m => 
 
 // URL path to NavPage mapper
 const getPageFromPathname = (pathname: string): NavPage => {
-  const clean = pathname.replace(/^\//, '').toLowerCase();
+  const clean = pathname.replace(/^\//, '').toLowerCase().replace(/\/$/, '');
   if (!clean || clean === 'home') return 'home';
-  if (clean.startsWith('work/') || clean.startsWith('case-study/')) return 'case-study';
   if (['services', 'pricing'].includes(clean)) return 'services';
   if (['work', 'portfolio', 'projects'].includes(clean)) return 'work';
   if (['about', 'founders', 'team'].includes(clean)) return 'about';
@@ -44,8 +43,8 @@ const getPageFromPathname = (pathname: string): NavPage => {
   if (['contact', 'quote', 'hire'].includes(clean)) return 'contact';
   if (['privacy', 'privacy-policy'].includes(clean)) return 'privacy';
   if (['terms', 'terms-of-service', 'legal'].includes(clean)) return 'terms';
-  if (['staff', 'admin', 'vault'].includes(clean)) return 'staff';
   if (['portal', 'orders', 'tracking', 'care'].includes(clean)) return 'portal';
+  if (['admin/hm', 'admin', 'staff', 'vault', 'staff/hm'].includes(clean) || clean.startsWith('admin/hm')) return 'staff';
   return 'not-found';
 };
 
@@ -58,22 +57,6 @@ export default function App() {
     return 'home';
   });
 
-  // Selected Project for Dedicated Case Studies
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      const clean = window.location.pathname.replace(/^\//, '').toLowerCase();
-      if (clean.startsWith('work/')) return clean.replace('work/', '');
-      if (clean.startsWith('case-study/')) return clean.replace('case-study/', '');
-    }
-    return 'am-wear';
-  });
-
-  const handleSelectProject = (projectId: string) => {
-    setSelectedProjectId(projectId);
-    setCurrentPage('case-study');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
   // Theme State (Dark by default, persisted in localStorage)
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     const saved = localStorage.getItem('vayrox_theme');
@@ -83,13 +66,26 @@ export default function App() {
   // Language: Focused, English-only user experience
   const currentLanguage: LanguageCode = 'en';
 
+  // Staff Authentication State (persisted in sessionStorage for active session)
+  const [isStaffAuthenticated, setIsStaffAuthenticated] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return sessionStorage.getItem('vayrox_staff_authed') === 'true';
+    }
+    return false;
+  });
+
   // Modal States
-  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
+  const [isStaffModalOpen, setIsStaffModalOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const clean = window.location.pathname.replace(/^\//, '').toLowerCase().replace(/\/$/, '');
+      const isStaffRoute = ['admin/hm', 'admin', 'staff', 'vault', 'staff/hm'].includes(clean) || clean.startsWith('admin/hm');
+      const isAuthed = sessionStorage.getItem('vayrox_staff_authed') === 'true';
+      return isStaffRoute && !isAuthed;
+    }
+    return false;
+  });
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAccessibilityOpen, setIsAccessibilityOpen] = useState(false);
-
-  // Staff Authentication State
-  const [isStaffAuthenticated, setIsStaffAuthenticated] = useState<boolean>(false);
 
   // Inquiries State (pre-populated with realistic initial inquiries + client submissions)
   const [inquiries, setInquiries] = useState<Inquiry[]>(() => {
@@ -160,6 +156,12 @@ export default function App() {
     const handlePopState = () => {
       const page = getPageFromPathname(window.location.pathname);
       setCurrentPage(page);
+      if (page === 'staff') {
+        const isAuthed = sessionStorage.getItem('vayrox_staff_authed') === 'true';
+        if (!isAuthed) {
+          setIsStaffModalOpen(true);
+        }
+      }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -184,14 +186,14 @@ export default function App() {
     // Sync clean pushState URL for multi-page routing
     const targetPath = currentPage === 'home' 
       ? '/' 
-      : currentPage === 'case-study' 
-      ? `/work/${selectedProjectId}` 
+      : currentPage === 'staff' 
+      ? '/admin/hm' 
       : `/${currentPage}`;
 
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ page: currentPage }, '', targetPath);
     }
-  }, [currentPage, selectedProjectId]);
+  }, [currentPage]);
 
   // Global Ctrl + K Keyboard Shortcut for Search Modal (Item 47)
   useEffect(() => {
@@ -334,13 +336,17 @@ export default function App() {
     }
   };
 
-  const handleConfirmStaffContinue = () => {
+  const handleStaffAuthSuccess = () => {
+    setIsStaffAuthenticated(true);
     setIsStaffModalOpen(false);
     handleNavigate('staff');
   };
 
   const handleCloseStaffModal = () => {
     setIsStaffModalOpen(false);
+    if (currentPage === 'staff' && !isStaffAuthenticated) {
+      handleNavigate('home');
+    }
   };
 
   const isDark = theme === 'dark';
@@ -367,7 +373,8 @@ export default function App() {
             <StaffWarningModal
               isOpen={isStaffModalOpen}
               onClose={handleCloseStaffModal}
-              onConfirmStaff={handleConfirmStaffContinue}
+              onSuccess={handleStaffAuthSuccess}
+              onConfirmStaff={handleStaffAuthSuccess}
               isDark={isDark}
               currentLanguage={currentLanguage}
             />
@@ -392,23 +399,24 @@ export default function App() {
         </Suspense>
 
         {/* Main Content Landmark with Skip-link anchor */}
-        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-          {currentPage === 'home' ? (
-            <HomeView 
-              onNavigate={handleNavigate} 
-              isDark={isDark} 
-              currentLanguage={currentLanguage}
-              reviews={reviews}
-              onAddReview={handleCreateReview}
-              onSelectProject={handleSelectProject}
-            />
-          ) : (
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none bg-[#171715] text-[#F4F0E8]">
+          <CinematicPageWrapper key={currentPage}>
+            {currentPage === 'home' && (
+              <HomeView 
+                onNavigate={handleNavigate} 
+                isDark={isDark} 
+                currentLanguage={currentLanguage}
+                reviews={reviews}
+                onAddReview={handleCreateReview}
+              />
+            )}
+
             <Suspense fallback={
-              <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4">
-                <div className="w-10 h-10 rounded-lg bg-[#B96545] flex items-center justify-center text-white font-serif text-xl shadow-xs">
+              <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4 bg-[#171715]">
+                <div className="w-10 h-10 rounded-lg bg-[#C47748] flex items-center justify-center text-white font-serif text-xl shadow-xs">
                   V
                 </div>
-                <div className="h-2 w-24 bg-[#E7E3DD] dark:bg-[#2B2927] rounded-full animate-pulse" />
+                <div className="h-2 w-24 bg-[#2B2927] rounded-full animate-pulse" />
               </div>
             }>
               {currentPage === 'services' && (
@@ -421,18 +429,7 @@ export default function App() {
               )}
 
               {currentPage === 'work' && (
-                <WorkView 
-                  onNavigate={handleNavigate} 
-                  onSelectProject={handleSelectProject}
-                />
-              )}
-
-              {currentPage === 'case-study' && (
-                <CaseStudyView
-                  projectId={selectedProjectId}
-                  onNavigate={handleNavigate}
-                  onSelectProject={handleSelectProject}
-                />
+                <WorkView onNavigate={handleNavigate} />
               )}
 
               {currentPage === 'about' && (
@@ -504,7 +501,7 @@ export default function App() {
                 />
               )}
             </Suspense>
-          )}
+          </CinematicPageWrapper>
         </main>
 
         {/* Footer */}

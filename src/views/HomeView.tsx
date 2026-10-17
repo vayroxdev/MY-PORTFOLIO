@@ -156,16 +156,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div className="relative w-full max-w-md rounded-2xl overflow-hidden border border-[rgba(244,240,232,0.16)] bg-[#20201D] shadow-2xl group">
               <div className="aspect-[4/5] relative overflow-hidden">
                 <img 
-                  src="/assets/irfan_construction_preview.jpg" 
+                  src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80" 
                   alt="Vayrox Cinematic Studio"
-                  className="w-full h-full object-cover object-center filter grayscale-[20%] contrast-[110%] group-hover:scale-105 transition-transform duration-700"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80';
-                  }}
+                  className="w-full h-full object-cover object-center filter grayscale-[10%] contrast-[115%] group-hover:scale-105 transition-transform duration-700"
                 />
-                {/* Warm Cinematic Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#171715] via-transparent to-transparent opacity-80" />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#171715]/40 via-transparent to-transparent" />
+                {/* Warm Cinematic Amber Glow & Gradient Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#171715] via-[#C47748]/10 to-transparent opacity-85" />
               </div>
 
               {/* Rotating Studio Circular Emblem overlay */}
@@ -204,7 +200,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* 2. FEATURED WORK SECTION (Inspired by reference layout) */}
+      {/* 2. FEATURED WORK SECTION (3 in a row matching reference layout) */}
       <section className="py-20 px-4 sm:px-6 lg:px-12 max-w-7xl mx-auto border-t border-[rgba(244,240,232,0.1)]">
         
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
@@ -231,86 +227,52 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
 
-        {/* Distinctive Editorial Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          
-          {/* Main Featured Project: AM Wear */}
-          {featuredProject && (
+        {/* 3 in a Row Grid matching reference */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {MY_WEBSITES_AND_PROJECTS.map((proj, idx) => (
             <div 
+              key={proj.id}
               onClick={() => {
                 onNavigate('work');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="lg:col-span-7 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] overflow-hidden group cursor-pointer transition-all duration-300 hover:border-[#C47748]/50 shadow-xl flex flex-col justify-between"
+              className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] overflow-hidden group cursor-pointer transition-all duration-300 hover:border-[#C47748]/50 shadow-xl flex flex-col justify-between"
             >
-              <div className="p-8 sm:p-10 space-y-4 z-10">
-                <span className="text-xs font-mono uppercase tracking-widest text-[#C47748] bg-[#C47748]/10 px-3 py-1 rounded">
-                  {featuredProject.category}
-                </span>
-                <h3 className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] group-hover:text-[#C47748] transition-colors">
-                  {featuredProject.name}
+              <div className="p-6 sm:p-8 space-y-4 z-10">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-bold text-[#C47748]">
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#C47748] bg-[#C47748]/10 px-2.5 py-0.5 rounded">
+                    {proj.category}
+                  </span>
+                </div>
+
+                <h3 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8] group-hover:text-[#C47748] transition-colors">
+                  {proj.name}
                 </h3>
-                <p className="font-sans text-sm sm:text-base text-[#AAA69F] max-w-lg leading-relaxed">
-                  {featuredProject.description}
+
+                <p className="font-sans text-xs sm:text-sm text-[#AAA69F] line-clamp-3 leading-relaxed">
+                  {proj.description}
                 </p>
-                <div className="pt-4 flex items-center gap-2 text-xs font-mono font-semibold text-[#F4F0E8]">
+
+                <div className="pt-2 flex items-center gap-2 text-xs font-mono font-semibold text-[#F4F0E8]">
                   <span>VIEW PROJECT</span>
-                  <ArrowUpRight className="w-4 h-4 text-[#C47748] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#C47748] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
               </div>
 
-              {/* Project Image Preview */}
-              <div className="aspect-[16/9] w-full relative overflow-hidden bg-[#171715]">
+              {/* Thumbnail Preview */}
+              <div className="aspect-[16/10] w-full relative overflow-hidden bg-[#171715]">
                 <img 
-                  src={featuredProject.imageUrl} 
-                  alt={featuredProject.name}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 filter contrast-[105%]"
+                  src={proj.imageUrl} 
+                  alt={proj.name}
+                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#20201D] via-transparent to-transparent opacity-60" />
               </div>
             </div>
-          )}
-
-          {/* Supporting Projects Column */}
-          <div className="lg:col-span-5 grid grid-cols-1 gap-8">
-            {supportingProjects.map((proj) => (
-              <div 
-                key={proj.id}
-                onClick={() => {
-                  onNavigate('work');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] overflow-hidden group cursor-pointer transition-all duration-300 hover:border-[#C47748]/50 shadow-xl flex flex-col justify-between"
-              >
-                <div className="p-6 sm:p-8 space-y-3 z-10">
-                  <span className="text-xs font-mono uppercase tracking-widest text-[#C47748] bg-[#C47748]/10 px-2.5 py-0.5 rounded">
-                    {proj.category}
-                  </span>
-                  <h3 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8] group-hover:text-[#C47748] transition-colors">
-                    {proj.name}
-                  </h3>
-                  <p className="font-sans text-xs sm:text-sm text-[#AAA69F] line-clamp-2 leading-relaxed">
-                    {proj.description}
-                  </p>
-                  <div className="pt-2 flex items-center gap-2 text-xs font-mono font-semibold text-[#F4F0E8]">
-                    <span>VIEW PROJECT</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#C47748] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                  </div>
-                </div>
-
-                {/* Thumbnail Preview */}
-                <div className="aspect-[21/9] w-full relative overflow-hidden bg-[#171715]">
-                  <img 
-                    src={proj.imageUrl} 
-                    alt={proj.name}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#20201D] via-transparent to-transparent opacity-60" />
-                </div>
-              </div>
-            ))}
-          </div>
-
+          ))}
         </div>
 
       </section>

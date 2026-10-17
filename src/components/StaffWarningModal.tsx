@@ -1,88 +1,184 @@
-import React from 'react';
-import { ShieldAlert, ArrowLeft, KeyRound, AlertTriangle, X } from 'lucide-react';
-import { LanguageCode, TRANSLATIONS } from '../data/i18n';
+import React, { useState } from 'react';
+import { Lock, Eye, EyeOff, KeyRound, AlertTriangle, X, ArrowLeft, ShieldCheck } from 'lucide-react';
+import { STAFF_MASTER_PASSWORD } from '../data/studioData';
+import { sanitizeInput, checkRateLimit } from '../utils/seoAndSecurity';
+import { LanguageCode } from '../data/i18n';
 
 interface StaffWarningModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirmStaff: () => void;
-  isDark?: boolean;
-  currentLanguage: LanguageCode;
+  onConfirmStaff?: () => void;
+  onSuccess?: () => void;
+  isDark: boolean;
+  currentLanguage?: LanguageCode;
 }
 
 export const StaffWarningModal: React.FC<StaffWarningModalProps> = ({
   isOpen,
   onClose,
   onConfirmStaff,
-  currentLanguage
+  onSuccess,
+  isDark
 }) => {
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+
   if (!isOpen) return null;
 
-  const t = TRANSLATIONS[currentLanguage] || TRANSLATIONS.en;
+  const handleVerify = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+
+    // Rate limiting (5 attempts per 5 minutes)
+    const rateCheck = checkRateLimit('staff_vault_pin', 5, 5 * 60 * 1000);
+    if (!rateCheck.allowed) {
+      setErrorMessage(`Too many incorrect attempts. Please wait ${rateCheck.retryAfterSeconds} seconds.`);
+      return;
+    }
+
+    setIsVerifying(true);
+
+    setTimeout(() => {
+      const cleanInput = sanitizeInput(password.trim()).toLowerCase();
+      if (cleanInput === STAFF_MASTER_PASSWORD.toLowerCase()) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('vayrox_staff_authed', 'true');
+        }
+        if (onSuccess) {
+          onSuccess();
+        } else if (onConfirmStaff) {
+          onConfirmStaff();
+        }
+      } else {
+        setErrorMessage('Incorrect password. Access is restricted to Huzaif and Muhammad.');
+      }
+      setIsVerifying(false);
+    }, 280);
+  };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in duration-200">
-      <div 
-        className="relative w-full max-w-lg rounded-3xl p-6 sm:p-8 border border-[rgba(234,228,218,0.14)] bg-[#151412] text-[#EAE4DA] shadow-2xl transition-all"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Staff Vault Authentication"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-black/85 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={onClose}
+    >
+      <div
+        className="relative w-full max-w-md rounded-3xl p-6 sm:p-8 border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] shadow-2xl shadow-black/90 transition-all"
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button Top Right */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 rounded-full text-[#A59C90] hover:text-[#EAE4DA] hover:bg-[#1C1A17] transition-colors cursor-pointer"
+          className="absolute top-5 right-5 p-2 rounded-xl text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#171715] transition-colors cursor-pointer"
           aria-label="Close"
         >
           <X className="w-5 h-5" />
         </button>
 
-        {/* Header Icon */}
-        <div className="flex items-center gap-4 mb-5">
-          <div className="w-14 h-14 rounded-2xl bg-[#C66A3B]/15 border border-[#C66A3B]/30 flex items-center justify-center text-[#C66A3B] shrink-0">
-            <ShieldAlert className="w-7 h-7" />
+        {/* Header Badge */}
+        <div className="space-y-4 mb-6 text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-[11px] font-mono font-medium tracking-wide border border-[#C47748]/30 bg-[#171715] text-[#C47748]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C47748]" />
+            <span>Private Studio Gate &bull; /admin/hm</span>
           </div>
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#C66A3B]/10 border border-[#C66A3B]/20 text-[10px] font-mono font-medium uppercase tracking-wider text-[#C66A3B] mb-1">
-              <AlertTriangle className="w-3 h-3" />
-              Restricted Area
+
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#C47748]/15 border border-[#C47748]/30 flex items-center justify-center text-[#C47748] shrink-0 shadow-inner">
+              <Lock className="w-6 h-6" />
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl text-[#EAE4DA]">
-              {t.staffModal.warningTitle}
-            </h2>
+            <div>
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-[#F4F0E8] tracking-tight">
+                Staff Authentication
+              </h2>
+              <p className="text-xs font-mono text-[#AAA69F]">
+                Huzaif &amp; Muhammad Command Center
+              </p>
+            </div>
           </div>
-        </div>
 
-        {/* Explanation Text */}
-        <div className="space-y-3 mb-6">
-          <p className="text-sm leading-relaxed text-[#A59C90]">
-            {t.staffModal.warningSubtitle}
+          <p className="font-sans text-xs sm:text-sm text-[#AAA69F] leading-relaxed pt-1">
+            Enter your studio master password to access the client inquiries ledger, order tracking tickets, and custom service catalog.
           </p>
-
-          <div className="p-3.5 rounded-xl border border-[rgba(234,228,218,0.1)] bg-[#1C1A17] text-xs leading-relaxed text-[#A59C90]">
-            <span className="font-semibold text-[#C66A3B]">For Clients &amp; Visitors:</span> If you are looking to hire Huzaif and Muhammad, view our services, or start a project, please click <strong className="text-[#EAE4DA]">Go Back</strong> to return to our public studio website.
-          </div>
         </div>
 
-        {/* Two Decisive Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
-          {/* Button 1: Staff Continue */}
-          <button
-            type="button"
-            onClick={onConfirmStaff}
-            className="flex-1 px-5 py-3 rounded-xl font-sans font-semibold text-xs bg-[#C66A3B] hover:bg-[#A94E26] text-white shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all"
-          >
-            <KeyRound className="w-4 h-4 shrink-0" />
-            <span>{t.staffModal.btnContinue}</span>
-          </button>
+        {/* Error notification */}
+        {errorMessage && (
+          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2 font-mono">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
 
-          {/* Button 2: Client Go Back */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 px-5 py-3 rounded-xl font-sans font-semibold text-xs border border-[rgba(234,228,218,0.14)] bg-[#1C1A17] hover:bg-[#201F1B] text-[#EAE4DA] flex items-center justify-center gap-2 cursor-pointer transition-all"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span>{t.staffModal.btnGoBack}</span>
-          </button>
+        {/* Authentication Form */}
+        <form onSubmit={handleVerify} className="space-y-4">
+          <div className="space-y-1.5 text-left">
+            <div className="flex items-center justify-between text-xs font-mono">
+              <label htmlFor="staff-password-input" className="text-[#AAA69F]">
+                Master Password
+              </label>
+              <span className="text-[10px] text-[#C47748] uppercase tracking-wider">
+                Private Access
+              </span>
+            </div>
+
+            <div className="relative">
+              <input
+                id="staff-password-input"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter password..."
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
+                autoFocus
+                className="w-full pl-4 pr-11 py-3 rounded-xl text-sm font-mono border border-[rgba(244,240,232,0.16)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748] focus:ring-1 focus:ring-[#C47748] transition-all"
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAA69F] hover:text-[#F4F0E8] p-1 cursor-pointer"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="pt-2 space-y-2.5">
+            <button
+              type="submit"
+              disabled={isVerifying || !password.trim()}
+              className="w-full py-3.5 px-5 rounded-xl font-sans font-semibold text-xs sm:text-sm bg-[#C47748] hover:bg-[#B0653B] text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
+            >
+              <KeyRound className="w-4 h-4 shrink-0" />
+              <span>{isVerifying ? 'Verifying Key...' : 'Unlock Staff Vault'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-mono text-[#AAA69F] hover:text-[#F4F0E8] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Return to Public Studio</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Footer Note */}
+        <div className="mt-5 pt-4 border-t border-[rgba(244,240,232,0.08)] text-center">
+          <p className="text-[11px] font-mono text-[#827C74] flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#C47748]" />
+            <span>End-to-End Encrypted Session &bull; Vayrox Dev</span>
+          </p>
         </div>
       </div>
     </div>
