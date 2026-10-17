@@ -15,6 +15,8 @@ import { HomeView } from './views/HomeView';
 const ServicesView = lazy(() => import('./views/ServicesView').then(m => ({ default: m.ServicesView })));
 const WorkView = lazy(() => import('./views/WorkView').then(m => ({ default: m.WorkView })));
 const AboutView = lazy(() => import('./views/AboutView').then(m => ({ default: m.AboutView })));
+const FAQView = lazy(() => import('./views/FAQView').then(m => ({ default: m.FAQView })));
+const ProcessView = lazy(() => import('./views/ProcessView').then(m => ({ default: m.ProcessView })));
 const ContactView = lazy(() => import('./views/ContactView').then(m => ({ default: m.ContactView })));
 const PrivacyView = lazy(() => import('./views/PrivacyView').then(m => ({ default: m.PrivacyView })));
 const TermsView = lazy(() => import('./views/TermsView').then(m => ({ default: m.TermsView })));
@@ -35,6 +37,8 @@ const getPageFromPathname = (pathname: string): NavPage => {
   if (['services', 'pricing'].includes(clean)) return 'services';
   if (['work', 'portfolio', 'projects'].includes(clean)) return 'work';
   if (['about', 'founders', 'team'].includes(clean)) return 'about';
+  if (['process', 'methodology', 'workflow'].includes(clean)) return 'process';
+  if (['faq', 'faqs', 'questions'].includes(clean)) return 'faq';
   if (['contact', 'quote', 'hire'].includes(clean)) return 'contact';
   if (['privacy', 'privacy-policy'].includes(clean)) return 'privacy';
   if (['terms', 'terms-of-service', 'legal'].includes(clean)) return 'terms';
@@ -322,7 +326,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <div className={`min-h-screen flex flex-col transition-colors duration-200 ${
-        isDark ? 'bg-[#070C18] text-slate-100' : 'bg-slate-50 text-slate-900'
+        isDark ? 'bg-[#121211] text-[#F3F0EA]' : 'bg-[#FAF9F6] text-[#191919]'
       }`}>
         {/* Floating Navigation Bar */}
         <Navbar
@@ -377,11 +381,11 @@ export default function App() {
             />
           ) : (
             <Suspense fallback={
-              <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4 animate-pulse">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-blue-500/20">
+              <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-8 space-y-4">
+                <div className="w-10 h-10 rounded-lg bg-[#B96545] flex items-center justify-center text-white font-serif text-xl shadow-xs">
                   V
                 </div>
-                <div className="h-3 w-32 bg-slate-300 dark:bg-slate-700 rounded-full" />
+                <div className="h-2 w-24 bg-[#E7E3DD] dark:bg-[#2B2927] rounded-full animate-pulse" />
               </div>
             }>
               {currentPage === 'services' && (
@@ -394,11 +398,19 @@ export default function App() {
               )}
 
               {currentPage === 'work' && (
-                <WorkView onNavigate={handleNavigate} isDark={isDark} />
+                <WorkView onNavigate={handleNavigate} />
               )}
 
               {currentPage === 'about' && (
-                <AboutView onNavigate={handleNavigate} isDark={isDark} />
+                <AboutView onNavigate={handleNavigate} />
+              )}
+
+              {currentPage === 'process' && (
+                <ProcessView onNavigate={handleNavigate} />
+              )}
+
+              {currentPage === 'faq' && (
+                <FAQView onNavigate={handleNavigate} />
               )}
 
               {currentPage === 'contact' && (
@@ -423,7 +435,6 @@ export default function App() {
               {(currentPage === 'staff' || currentPage === 'vault') && (
                 <StaffVaultView
                   onNavigate={handleNavigate}
-                  isDark={isDark}
                   isAuthenticated={isStaffAuthenticated}
                   onSetAuthenticated={setIsStaffAuthenticated}
                   inquiries={inquiries}
@@ -446,7 +457,6 @@ export default function App() {
               {currentPage === 'portal' && (
                 <ClientPortalView
                   onNavigate={handleNavigate}
-                  isDark={isDark}
                   orders={orders}
                   onAddReview={handleCreateReview}
                 />

@@ -15,7 +15,14 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
     description: 'Bespoke full-stack web studio founded by Huzaif & Muhammad. Handcrafted fast websites with 1 year free cloud hosting, admin panels, and automations.',
     canonicalPath: '/',
     ogType: 'website',
-    breadcrumbs: [{ name: 'Home', path: '/' }]
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Services & Pricing', path: '/services' },
+      { name: 'Portfolio & Projects', path: '/work' },
+      { name: 'About Founders', path: '/about' },
+      { name: 'Customer Care & Orders', path: '/portal' },
+      { name: 'Contact & Quote', path: '/contact' }
+    ]
   },
   services: {
     title: 'Web Development Pricing & Packages | Vayrox Studio',
@@ -115,6 +122,26 @@ export const PAGE_METADATA: Record<NavPage, PageMeta> = {
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: '404 Not Found', path: '/404' }
+    ]
+  },
+  faq: {
+    title: 'Frequently Asked Questions | Vayrox Development Studio',
+    description: 'Find answers about our web development process, pricing, 1-year free cloud hosting, admin panels, deliverables, and guarantees from Huzaif & Muhammad.',
+    canonicalPath: '/faq',
+    ogType: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'FAQ', path: '/faq' }
+    ]
+  },
+  process: {
+    title: 'Development Process & Methodology | Vayrox Development Studio',
+    description: 'Learn how Huzaif & Muhammad guide web projects from initial discovery and design through build, testing, cloud deployment, and 1-year free hosting.',
+    canonicalPath: '/process',
+    ogType: 'website',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Our Process', path: '/process' }
     ]
   }
 };
@@ -216,7 +243,7 @@ function updateBreadcrumbSchema(breadcrumbs: { name: string; path: string }[]): 
       '@type': 'ListItem',
       position: index + 1,
       name: crumb.name,
-      item: `${BASE_URL}${crumb.path === '/' ? '' : crumb.path}`
+      item: crumb.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${crumb.path}`
     }))
   };
 

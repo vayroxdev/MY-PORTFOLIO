@@ -224,24 +224,70 @@
     }
     </script>
 
+    <!-- 3. BreadcrumbList Structured Data (Schema.org) for Site Hierarchy & Search Results Navigation -->
+    <script type="application/ld+json" id="json-ld-breadcrumbs">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://vayrox.netlify.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Services & Pricing",
+          "item": "https://vayrox.netlify.app/services"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Portfolio & Projects",
+          "item": "https://vayrox.netlify.app/work"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "About Founders",
+          "item": "https://vayrox.netlify.app/about"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Customer Care & Orders",
+          "item": "https://vayrox.netlify.app/portal"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Contact & Quote",
+          "item": "https://vayrox.netlify.app/contact"
+        }
+      ]
+    }
+    </script>
+
     <!-- DNS Prefetch and Preconnect for External Resources -->
     <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
     <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
-    <!-- Google Fonts with Non-Blocking Stylesheet for instant Mobile FCP -->
+    <!-- Google Fonts: Instrument Serif, Plus Jakarta Sans, and JetBrains Mono for warm editorial studio aesthetic -->
     <link 
       rel="stylesheet" 
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" 
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" 
       media="print" 
       onload="this.media='all'" 
     />
     <noscript>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
     </noscript>
   </head>
-  <body class="bg-slate-50 dark:bg-[#070C18] text-slate-900 dark:text-slate-100 antialiased selection:bg-cyan-500 selection:text-white overflow-x-hidden">
+  <body class="bg-[#FAF9F6] dark:bg-[#121211] text-[#191919] dark:text-[#F3F0EA] antialiased selection:bg-[#B96545] selection:text-white overflow-x-hidden">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

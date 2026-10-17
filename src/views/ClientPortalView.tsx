@@ -1,40 +1,26 @@
 import React, { useState } from 'react';
 import { NavPage, ClientOrder, ClientReview } from '../types';
-import { STUDIO_INFO, INITIAL_ORDERS } from '../data/studioData';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { CustomerFeedbackModal } from '../components/CustomerFeedbackModal';
 import { 
   Package, 
   Search, 
   CheckCircle2, 
-  Clock, 
   FileText, 
-  Download, 
-  ExternalLink, 
-  ShieldCheck, 
-  Sparkles, 
   Printer, 
-  MessageSquare, 
-  ArrowRight,
-  ChevronRight,
-  Globe,
-  Server,
-  Lock,
-  Zap,
-  HelpCircle,
-  Star
+  ArrowRight, 
+  Star,
+  Clock
 } from 'lucide-react';
 
 interface ClientPortalViewProps {
   onNavigate: (page: NavPage) => void;
-  isDark: boolean;
   orders: ClientOrder[];
   onAddReview?: (review: ClientReview) => void;
 }
 
 export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   onNavigate,
-  isDark,
   orders,
   onAddReview
 }) => {
@@ -90,285 +76,219 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full pb-20 bg-[#171715] text-[#F4F0E8] min-h-screen">
       <Breadcrumbs
-        items={[{ name: 'Customer Care & Project Order Ledger', page: 'portal' }]}
+        items={[{ name: 'Client Care & Project Ledger', page: 'portal' }]}
         onNavigate={onNavigate}
-        isDark={isDark}
+        isDark={true}
       />
 
-      <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-8">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-10">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Package className="w-3.5 h-3.5" />
-            Client Care & Live Project Ledger
-          </span>
-          <h1 className={`font-display text-3xl sm:text-4xl font-extrabold tracking-tight ${
-            isDark ? 'text-white' : 'text-slate-900'
-          }`}>
-            Track Your Web Build & Official Quotes
+        <div className="max-w-3xl space-y-4 text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-mono font-medium tracking-wide border border-[rgba(196,119,72,0.3)] bg-[#20201D] text-[#C47748]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C47748]" />
+            <span>Client Care &bull; Live Project Ledger</span>
+          </div>
+
+          <h1 className="font-serif text-4xl sm:text-6xl text-[#F4F0E8] tracking-tight leading-tight">
+            Track your project build &amp; quote.
           </h1>
-          <p className={`text-xs sm:text-sm leading-relaxed ${
-            isDark ? 'text-slate-300' : 'text-slate-600'
-          }`}>
-            No Google account signup required. Simply look up your official Order Ticket ID or client email to view project specifications, milestones, and hosting credentials.
+
+          <p className="text-sm sm:text-base text-[#AAA69F] leading-relaxed max-w-2xl font-normal">
+            Every quote and active build receives a dedicated live ledger. Monitor development milestones, review your selected deliverables, and access direct communication with Huzaif &amp; Muhammad.
           </p>
         </div>
 
-        {/* Ticket Search Bar */}
-        <div className="max-w-xl mx-auto">
-          <form onSubmit={handleSearch} className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        {/* Search Bar */}
+        <div className="p-6 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] space-y-4">
+          <form onSubmit={handleSearch} className="flex flex-col sm:flex-row items-center gap-3">
+            <div className="relative flex-1 w-full">
+              <Search className="w-4 h-4 text-[#AAA69F] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Enter Order Ticket ID (e.g. VYX-ORD-9281) or Email..."
                 value={searchTicket}
                 onChange={(e) => setSearchTicket(e.target.value)}
-                className={`w-full pl-9 pr-4 py-2.5 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
-                  isDark
-                    ? 'bg-slate-900 border-slate-700 text-white placeholder-slate-500'
-                    : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                }`}
+                className="w-full pl-9 pr-4 py-2.5 rounded-lg text-xs font-mono border border-[rgba(244,240,232,0.12)] bg-[#171715] text-[#F4F0E8] placeholder-[#AAA69F] outline-none transition-all focus:border-[#C47748]"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-md transition-all cursor-pointer shrink-0"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-lg text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white transition-all shadow-sm cursor-pointer shrink-0"
             >
               Lookup Ticket
             </button>
           </form>
+
+          {/* Quick Order Selector Chips */}
+          <div className="flex items-center gap-2 flex-wrap pt-2">
+            <span className="text-[11px] font-mono text-[#AAA69F]">Sample Active Tickets:</span>
+            {orders.slice(0, 4).map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => setSelectedOrderId(o.id)}
+                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors cursor-pointer ${
+                  activeOrder?.id === o.id
+                    ? 'bg-[#C47748] text-[#F4F0E8] font-medium'
+                    : 'bg-[#171715] text-[#AAA69F] border border-[rgba(244,240,232,0.1)] hover:text-[#F4F0E8]'
+                }`}
+              >
+                {o.id} ({o.customerName})
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* Available Orders Switcher Pills */}
-        <div className="flex items-center justify-center gap-2 flex-wrap text-xs">
-          <span className="text-slate-400 text-[11px] font-semibold">Active Client Records:</span>
-          {orders.map((ord) => (
-            <button
-              key={ord.id}
-              type="button"
-              onClick={() => setSelectedOrderId(ord.id)}
-              className={`px-3 py-1 rounded-xl text-[11px] font-mono font-medium transition-all cursor-pointer ${
-                activeOrder?.id === ord.id
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : isDark
-                  ? 'bg-slate-800/80 text-slate-300 border border-slate-700 hover:border-slate-500'
-                  : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200'
-              }`}
-            >
-              {ord.id} ({ord.customerName})
-            </button>
-          ))}
-        </div>
-
+        {/* Active Order Details */}
         {activeOrder ? (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left: Milestone Timeline & Status */}
-            <div className={`lg:col-span-7 rounded-3xl p-6 sm:p-8 border space-y-6 ${
-              isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-md'
-            }`}>
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Left Column: Milestone Progress */}
+            <div className="lg:col-span-7 p-6 sm:p-8 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] space-y-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[rgba(244,240,232,0.1)] pb-6">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-blue-500 font-bold">
-                    Official Project Ticket
-                  </span>
-                  <h3 className={`font-display font-bold text-xl ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {activeOrder.id}
-                  </h3>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">
-                    Client: <strong className="text-slate-700 dark:text-slate-200">{activeOrder.customerName}</strong> ({activeOrder.customerEmail})
+                  <div className="text-xs font-mono text-[#C47748] uppercase tracking-wider">
+                    Ticket #{activeOrder.id}
                   </div>
+                  <h2 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8]">
+                    {activeOrder.plan} Package Build
+                  </h2>
                 </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                    {activeOrder.status.replace(/_/g, ' ')}
-                  </span>
-                </div>
+                <button
+                  type="button"
+                  onClick={handlePrint}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-mono border border-[rgba(244,240,232,0.15)] bg-[#171715] text-[#AAA69F] hover:text-[#F4F0E8] cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Invoice</span>
+                </button>
               </div>
 
-              {/* Progress Milestones Tracker */}
-              <div className="space-y-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Engineering & Delivery Milestones
-                </h4>
-
-                <div className="space-y-3">
+              {/* Steps Progress Bar */}
+              <div className="space-y-6">
+                <h3 className="text-xs font-mono uppercase tracking-wider text-[#AAA69F]">
+                  Milestone Progress
+                </h3>
+                <div className="space-y-4">
                   {steps.map((step, idx) => {
-                    const isDone = idx <= activeStepIdx;
+                    const isPassed = idx <= activeStepIdx;
                     const isCurrent = idx === activeStepIdx;
-
                     return (
-                      <div
-                        key={step.key}
-                        className={`p-3.5 rounded-2xl border transition-all flex items-start gap-3.5 ${
-                          isCurrent
-                            ? 'bg-blue-600/10 border-blue-500/40 text-blue-400'
-                            : isDone
-                            ? isDark
-                              ? 'bg-slate-800/40 border-slate-700/60 text-slate-300'
-                              : 'bg-slate-50 border-slate-200 text-slate-700'
-                            : isDark
-                            ? 'bg-slate-900/40 border-slate-800/60 opacity-40'
-                            : 'bg-slate-50/50 border-slate-100 opacity-40'
-                        }`}
-                      >
-                        <div
-                          className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 text-xs font-bold ${
-                            isDone
-                              ? 'bg-emerald-500 text-slate-950 font-black'
-                              : 'bg-slate-700 text-slate-300'
-                          }`}
-                        >
-                          {isDone ? <CheckCircle2 className="w-4 h-4" /> : idx + 1}
+                      <div key={step.key} className="flex items-start gap-3.5">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono ${
+                          isPassed
+                            ? 'bg-[#C47748] text-white'
+                            : 'bg-[#171715] text-[#AAA69F] border border-[rgba(244,240,232,0.15)]'
+                        }`}>
+                          {isPassed ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                         </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="font-semibold text-xs sm:text-sm text-slate-900 dark:text-white flex items-center justify-between">
-                            <span>{step.label}</span>
-                            {isCurrent && (
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500 text-white font-bold animate-pulse">
-                                In Progress
-                              </span>
-                            )}
+                        <div className="space-y-0.5">
+                          <div className={`text-sm font-medium ${isCurrent ? 'text-[#C47748]' : isPassed ? 'text-[#F4F0E8]' : 'text-[#AAA69F]'}`}>
+                            {step.label}
                           </div>
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                          <div className="text-xs text-[#AAA69F]">
                             {step.desc}
-                          </p>
+                          </div>
                         </div>
                       </div>
                     );
                   })}
                 </div>
               </div>
+            </div>
 
-              {/* Direct WhatsApp Follow-up */}
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col sm:flex-row items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xl">💬</span>
-                  <div>
-                    <div className="font-bold text-xs text-emerald-400">
-                      Need live updates or revisions?
+            {/* Right Column: Order Summary & Client Info */}
+            <div className="lg:col-span-5 p-6 sm:p-8 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] space-y-6 flex flex-col justify-between">
+              <div className="space-y-6">
+                <div className="border-b border-[rgba(244,240,232,0.1)] pb-4">
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-[#AAA69F] mb-3">
+                    Client &amp; Contact Information
+                  </h3>
+                  <div className="space-y-1.5 text-xs font-mono">
+                    <div className="flex justify-between">
+                      <span className="text-[#AAA69F]">Client Name:</span>
+                      <span className="text-[#F4F0E8] font-medium">{activeOrder.customerName}</span>
                     </div>
-                    <div className="text-[11px] text-slate-400">
-                      Chat directly with Huzaif & Muhammad on WhatsApp citing ticket #{activeOrder.id}
+                    <div className="flex justify-between">
+                      <span className="text-[#AAA69F]">Email:</span>
+                      <span className="text-[#F4F0E8]">{activeOrder.customerEmail}</span>
+                    </div>
+                    {activeOrder.customerPhone && (
+                      <div className="flex justify-between">
+                        <span className="text-[#AAA69F]">Phone / WhatsApp:</span>
+                        <span className="text-[#F4F0E8]">{activeOrder.customerPhone}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#AAA69F]">Date Issued:</span>
+                      <span className="text-[#F4F0E8]">{activeOrder.createdAt}</span>
                     </div>
                   </div>
                 </div>
 
-                <a
-                  href={`https://wa.me/923278280873?text=Hello%20Huzaif%20and%20Muhammad,%20I%20am%20checking%20the%20status%20of%20my%20order%20ticket%20${encodeURIComponent(
-                    activeOrder.id
-                  )}.`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors shrink-0"
-                >
-                  WhatsApp Update →
-                </a>
-              </div>
-            </div>
-
-            {/* Right: Itemized Printable Quote & Invoicing Summary */}
-            <div className={`lg:col-span-5 rounded-3xl p-6 sm:p-8 border space-y-6 ${
-              isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-md'
-            }`}>
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-cyan-400" />
-                  <h4 className="font-display font-bold text-sm">Official Quote Summary</h4>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handlePrint}
-                  className="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-700 hover:bg-slate-800 text-slate-300 flex items-center gap-1.5 cursor-pointer"
-                  title="Print / Save PDF"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Print PDF</span>
-                </button>
-              </div>
-
-              {/* Specs Breakdown */}
-              <div className="space-y-3 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400">Selected Package:</span>
-                  <strong className="text-slate-900 dark:text-white font-bold">{activeOrder.plan}</strong>
-                </div>
-
-                <div className="py-1.5 border-b border-slate-200 dark:border-slate-800 space-y-1">
-                  <span className="text-slate-400">Add-ons Configured:</span>
-                  {activeOrder.addons.length > 0 ? (
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {activeOrder.addons.map((a) => (
-                        <span
-                          key={a}
-                          className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[10px] font-medium border border-blue-500/20"
-                        >
-                          {a}
+                {/* Selected Addons */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-[#AAA69F]">
+                    Selected Scope &amp; Add-ons
+                  </h3>
+                  {activeOrder.addons && activeOrder.addons.length > 0 ? (
+                    <div className="space-y-1">
+                      {activeOrder.addons.map((addon, idx) => (
+                        <span key={idx} className="inline-block mr-1.5 mb-1.5 px-2.5 py-1 rounded text-[11px] font-mono bg-[#171715] text-[#C47748] border border-[rgba(244,240,232,0.1)]">
+                          {addon}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-slate-500">Standard Tier Inclusions</div>
+                    <div className="text-xs text-[#AAA69F]">Standard Tier Scope</div>
                   )}
                 </div>
 
-                {/* Free Included Perks */}
-                <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-1.5">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-                    Included Complimentary Assets:
+                {/* Complimentary Perks */}
+                <div className="p-3 rounded-lg bg-[#171715] border border-[rgba(244,240,232,0.1)] space-y-1">
+                  <span className="text-[10px] font-mono uppercase text-[#C47748] block font-semibold">
+                    Included Complimentary:
                   </span>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    <span>1 Full Year Cloud Edge Hosting & Auto SSL</span>
+                  <div className="flex items-center gap-1.5 text-xs text-[#AAA69F]">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#C47748] shrink-0" />
+                    <span>1 Full Year Cloud Edge Hosting &amp; SSL</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-300">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-[#AAA69F]">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#C47748] shrink-0" />
                     <span>Custom Built-in Admin Control Panel</span>
                   </div>
                 </div>
 
                 {/* Price Total */}
-                <div className="pt-2 flex items-center justify-between">
-                  <span className="text-xs text-slate-400 font-semibold">Total Estimated Value:</span>
+                <div className="pt-2 flex items-center justify-between border-t border-[rgba(244,240,232,0.1)] pt-4">
+                  <span className="text-xs text-[#AAA69F]">Estimated Total:</span>
                   <div className="text-right">
-                    <div className="font-display font-black text-xl text-emerald-400">
+                    <div className="font-serif text-2xl text-[#C47748]">
                       {activeOrder.priceUSD || '$180'}
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
-                      PKR Equiv: {activeOrder.pricePKR || '₨50,000'}
+                    <div className="text-[10px] font-mono text-[#AAA69F]">
+                      {activeOrder.pricePKR || '₨50,000'}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Scope Notes */}
-              <div className="p-3 rounded-xl bg-slate-500/5 border border-slate-500/10 text-xs space-y-1">
-                <span className="font-bold text-slate-400 uppercase text-[10px]">Project Scope Notes:</span>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed text-[11px]">
-                  {activeOrder.scopeDetails}
-                </p>
-              </div>
-
-              {/* Action Buttons: Feedback & New Quote */}
-              <div className="pt-2 space-y-2">
+              {/* Action Buttons */}
+              <div className="pt-4 space-y-2">
                 <button
                   type="button"
                   onClick={() => setIsFeedbackOpen(true)}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 rounded-lg text-xs font-semibold border border-[rgba(244,240,232,0.15)] hover:border-[#C47748] text-[#F4F0E8] transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-[#171715]"
                 >
-                  <Star className="w-3.5 h-3.5 fill-cyan-400 text-cyan-400" />
+                  <Star className="w-3.5 h-3.5 text-[#C47748]" />
                   <span>Leave Feedback for Ticket #{activeOrder.id}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onNavigate('contact')}
-                  className="w-full py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition-all shadow-md shadow-blue-600/30 flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 rounded-lg text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>Build Another Project Quote</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -378,11 +298,11 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
           </div>
         ) : (
           <div className="text-center py-12 space-y-3">
-            <p className="text-sm text-slate-400">No matching client order ticket found.</p>
+            <p className="text-sm text-[#AAA69F]">No matching client order ticket found.</p>
             <button
               type="button"
               onClick={() => onNavigate('contact')}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white"
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[#C47748] text-white"
             >
               Generate a New Project Quote
             </button>
@@ -390,12 +310,11 @@ export const ClientPortalView: React.FC<ClientPortalViewProps> = ({
         )}
       </div>
 
-      {/* Customer Feedback Modal */}
       {activeOrder && (
         <CustomerFeedbackModal
           isOpen={isFeedbackOpen}
           onClose={() => setIsFeedbackOpen(false)}
-          isDark={isDark}
+          isDark={true}
           onAddReview={(rev) => {
             if (onAddReview) onAddReview(rev);
           }}

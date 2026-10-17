@@ -55,7 +55,6 @@ import {
 
 interface StaffVaultViewProps {
   onNavigate: (page: NavPage) => void;
-  isDark: boolean;
   isAuthenticated: boolean;
   onSetAuthenticated: (authed: boolean) => void;
   inquiries: Inquiry[];
@@ -76,7 +75,6 @@ interface StaffVaultViewProps {
 
 export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   onNavigate,
-  isDark,
   isAuthenticated,
   onSetAuthenticated,
   inquiries,
@@ -94,6 +92,7 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   onDeletePlan,
   onResetPlans
 }) => {
+  const isDark = true;
   // Single Master Password State
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

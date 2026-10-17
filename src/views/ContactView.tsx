@@ -9,16 +9,15 @@ import {
   Mail, 
   Send, 
   CheckCircle2, 
-  Sparkles, 
   ShieldCheck, 
   AlertCircle,
   Clock,
   ArrowRight,
   Package,
-  FileText,
-  Printer,
   Copy,
-  Check
+  Check,
+  MessageSquare,
+  ArrowUpRight
 } from 'lucide-react';
 
 interface ContactViewProps {
@@ -44,7 +43,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
   const [selectedPlan, setSelectedPlan] = useState(prefilledPlan);
   const [selectedAddons, setSelectedAddons] = useState<string[]>(prefilledAddons);
   const [message, setMessage] = useState('');
-  const [honeypot, setHoneypot] = useState(''); // Anti-bot honeypot
+  const [honeypot, setHoneypot] = useState('');
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -76,16 +75,12 @@ export const ContactView: React.FC<ContactViewProps> = ({
   const [rateLimitError, setRateLimitError] = useState<string>('');
   const csrfToken = getOrCreateCSRFToken();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRateLimitError('');
 
-    // Honeypot spam trap
-    if (honeypot) {
-      return;
-    }
+    if (honeypot) return;
 
-    // Client-side rate limiting (Item 31: Max 5 inquiries per 15 minutes)
     const rateCheck = checkRateLimit('contact_form_inquiry', 5, 15 * 60 * 1000);
     if (!rateCheck.allowed) {
       setRateLimitError(`Rate limit reached: Please wait ${rateCheck.retryAfterSeconds} seconds before sending another project inquiry.`);
@@ -96,60 +91,32 @@ export const ContactView: React.FC<ContactViewProps> = ({
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      // Sanitize all inputs against HTML/Script injection (Item 27)
+    try {
       const cleanName = sanitizeInput(name);
       const cleanEmail = sanitizeInput(email);
       const cleanPhone = phone ? sanitizeInput(phone) : undefined;
       const cleanMessage = sanitizeInput(message);
 
-      const newInquiry: Inquiry = {
-        id: `inq-${Date.now().toString().slice(-4)}`,
-        name: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        selectedPlan,
-        selectedAddons,
-        message: cleanMessage,
-        createdAt: new Date().toISOString().replace('T', ' ').slice(0, 16),
-        status: 'new'
-      };
+      const res = await fetch('/api/inquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          selectedPlan,
+          selectedAddons,
+          message: cleanMessage
+        })
+      });
 
-      // Calculate approximate price based on plan and addons
-      let usd = 180;
-      let pkr = '₨50,000';
-      if (selectedPlan.toLowerCase() === 'starter') {
-        usd = 72; pkr = '₨20,000';
-      } else if (selectedPlan.toLowerCase() === 'standard') {
-        usd = 125; pkr = '₨35,000';
-      } else if (selectedPlan.toLowerCase() === 'plus') {
-        usd = 180; pkr = '₨50,000';
-      } else if (selectedPlan.toLowerCase() === 'pro') {
-        usd = 300; pkr = '₨85,000';
+      if (!res.ok) {
+        throw new Error('Failed to register inquiry on server');
       }
 
-      // Addons bump
-      if (selectedAddons.length > 0) {
-        usd += selectedAddons.length * 35;
-      }
-
-      const orderTicketId = `VYX-ORD-${Math.floor(1000 + Math.random() * 9000)}`;
-
-      const newOrder: ClientOrder = {
-        id: orderTicketId,
-        customerName: cleanName,
-        customerEmail: cleanEmail,
-        customerPhone: cleanPhone,
-        plan: selectedPlan,
-        addons: selectedAddons,
-        status: 'quote_generated',
-        createdAt: new Date().toISOString().replace('T', ' ').slice(0, 10),
-        priceUSD: `$${usd}`,
-        pricePKR: pkr,
-        scopeDetails: cleanMessage,
-        freeHostingIncluded: true,
-        domainIncluded: false
-      };
+      const data = await res.json();
+      const newInquiry: Inquiry = data.inquiry;
+      const newOrder: ClientOrder = data.order;
 
       if (onAddOrder) {
         onAddOrder(newOrder);
@@ -160,7 +127,6 @@ export const ContactView: React.FC<ContactViewProps> = ({
       setSubmittedInquiry(newInquiry);
       setIsSubmitting(false);
 
-      // Track conversion event (Item 57)
       trackGAEvent('generate_lead', {
         plan: selectedPlan,
         addons_count: selectedAddons.length
@@ -168,382 +134,347 @@ export const ContactView: React.FC<ContactViewProps> = ({
 
       try {
         confetti({
-          particleCount: 80,
-          spread: 70,
+          particleCount: 60,
+          spread: 60,
           origin: { y: 0.6 }
         });
       } catch {
-        // Fallback silently if canvas-confetti is restricted
+        // Safe fallback
       }
-    }, 600);
+    } catch (err: any) {
+      setIsSubmitting(false);
+      setRateLimitError(err.message || 'An error occurred while submitting. Please try WhatsApp or email directly.');
+    }
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full pb-20">
       <Breadcrumbs
         items={[{ name: 'Start Your Project Conversation', page: 'contact' }]}
         onNavigate={onNavigate}
         isDark={isDark}
       />
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16 space-y-16">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-14 space-y-12">
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-500/10 text-blue-500 border border-blue-500/20">
-            <Mail className="w-3.5 h-3.5" />
-            Direct Developer Line
-          </span>
-          <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Start Your Project Conversation
+        <div className="max-w-3xl space-y-4 text-left">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-mono font-medium tracking-wide border border-[#E7E3DD] dark:border-[#2B2927] bg-[#F4F1EA] dark:bg-[#1A1918] text-[#6E6861] dark:text-[#9E978E]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#B96545]" />
+            <span>Direct Studio Line &bull; 4-Hour Response Target</span>
+          </div>
+
+          <h1 className="font-serif text-4xl sm:text-6xl text-[#191919] dark:text-[#FAF9F6] tracking-tight leading-tight">
+            Start your project conversation.
           </h1>
-          <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300">
-            Reach out to Huzaif and Muhammad directly. We evaluate your scope and reply within 24 hours with an actionable architecture plan.
+
+          <p className="text-sm sm:text-base text-[#6E6861] dark:text-[#A7A196] leading-relaxed max-w-2xl font-normal">
+            Reach out directly to Huzaif and Muhammad. Share your goals, business needs, and timeframe. We will reply with an honest technical assessment and transparent scope proposal.
           </p>
         </div>
 
         {rateLimitError && (
-          <div className="max-w-xl mx-auto p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs flex items-center gap-2 font-medium">
+          <div className="p-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-600 dark:text-amber-400 text-xs flex items-center gap-2 font-mono">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{rateLimitError}</span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 max-w-6xl mx-auto items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Side: Contact Information & Direct Channels */}
-          <div className="lg:col-span-5 space-y-8">
-            <div className={`p-8 rounded-2xl border space-y-6 ${
-              isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-md'
+          <div className="lg:col-span-5 space-y-6">
+            <div className={`p-6 sm:p-8 rounded-xl border space-y-6 ${
+              isDark ? 'bg-[#171615] border-[#2B2927]' : 'bg-[#FFFFFF] border-[#E7E3DD] shadow-xs'
             }`}>
-              <h2 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white">
-                Studio Communication Channels
+              <h2 className="font-serif text-2xl text-[#191919] dark:text-[#FAF9F6]">
+                Direct Studio Channels
               </h2>
 
-            <div className="space-y-4 text-sm">
-              {/* WhatsApp Direct Chat Card */}
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                  <span className="text-lg">💬</span>
-                </div>
-                <div>
-                  <span className="text-xs text-slate-400 font-medium">WhatsApp / Direct Call</span>
-                  <a
-                    href={STUDIO_INFO.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
-                  >
-                    {STUDIO_INFO.phoneFormatted} ({STUDIO_INFO.phoneInternational})
-                  </a>
-                  <div className="flex items-center gap-2 mt-1.5">
+              <div className="space-y-4 text-xs font-mono">
+                {/* WhatsApp */}
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#B96545]/15 border border-[#B96545]/30 text-[#B96545] flex items-center justify-center shrink-0">
+                    <MessageSquare className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[#827C74] uppercase text-[10px] block">WhatsApp / Phone</span>
                     <a
                       href={STUDIO_INFO.whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition-colors inline-flex items-center gap-1"
+                      className="font-semibold text-[#191919] dark:text-[#FAF9F6] hover:text-[#B96545] transition-colors"
                     >
-                      Chat on WhatsApp →
+                      {STUDIO_INFO.phoneFormatted}
                     </a>
+                    <div className="flex items-center gap-2 mt-1">
+                      <a
+                        href={STUDIO_INFO.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] text-[#B96545] hover:underline flex items-center gap-1 font-semibold"
+                      >
+                        <span>Chat on WhatsApp</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Email */}
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#B96545]/15 border border-[#B96545]/30 text-[#B96545] flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[#827C74] uppercase text-[10px] block">Studio Inbox</span>
                     <a
-                      href={`tel:${STUDIO_INFO.phoneInternational.replace(/\s+/g, '')}`}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-700 hover:bg-slate-800 text-slate-300 transition-colors"
+                      href={`mailto:${STUDIO_INFO.email}`}
+                      className="font-semibold text-[#191919] dark:text-[#FAF9F6] hover:text-[#B96545] transition-colors break-all"
                     >
-                      Call
+                      {STUDIO_INFO.email}
                     </a>
                   </div>
                 </div>
-              </div>
 
-              {/* Email */}
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center shrink-0">
-                  <Mail className="w-5 h-5" />
+                {/* Response speed */}
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#B96545]/15 border border-[#B96545]/30 text-[#B96545] flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[#827C74] uppercase text-[10px] block">Response Commitment</span>
+                    <p className="text-[#504B45] dark:text-[#D8D2C7]">
+                      Within 4 hours during active studio hours
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-xs text-slate-400 font-medium">Direct Studio Inbox</span>
-                  <a
-                    href={`mailto:${STUDIO_INFO.email}?subject=Project%20Inquiry%20-%20Vayrox%20Development`}
-                    className="block font-semibold text-cyan-400 hover:text-cyan-300 transition-colors break-all"
-                  >
-                    {STUDIO_INFO.email}
-                  </a>
-                </div>
-              </div>
 
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-xs text-slate-400 font-medium">Turnaround Time</span>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    Fast response on WhatsApp within hours
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-500 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <span className="text-xs text-slate-400 font-medium">Direct Engineering</span>
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">
-                    Handled personally by Huzaif & Muhammad
-                  </p>
+                {/* Direct craftsmanship */}
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-[#B96545]/15 border border-[#B96545]/30 text-[#B96545] flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="text-[#827C74] uppercase text-[10px] block">Direct Craftsmanship</span>
+                    <p className="text-[#504B45] dark:text-[#D8D2C7]">
+                      Handled directly by Huzaif &amp; Muhammad
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
 
             <div className={`p-4 rounded-xl border text-xs leading-relaxed ${
-              isDark ? 'bg-slate-800/40 border-slate-700 text-slate-400' : 'bg-slate-50 border-slate-200 text-slate-600'
+              isDark ? 'bg-[#171615] border-[#2B2927] text-[#9E978E]' : 'bg-[#F4F1EA] border-[#E7E3DD] text-[#6E6861]'
             }`}>
               Prefer writing directly via your email client?{' '}
               <a
-                href={`mailto:${STUDIO_INFO.email}?subject=Custom%20Website%20Inquiry`}
-                className="text-blue-500 font-semibold underline hover:text-blue-400"
+                href={`mailto:${STUDIO_INFO.email}?subject=Project%20Scope%20Inquiry%20-%20Vayrox`}
+                className="text-[#B96545] font-semibold underline hover:opacity-80"
               >
-                Click to open email draft
+                Open an email draft
               </a>.
             </div>
           </div>
-        </div>
 
-        {/* Right Side: Form or Submission Confirmation */}
-        <div className="lg:col-span-7">
-          {submittedInquiry ? (
-            <div
-              className={`p-8 sm:p-10 rounded-2xl border text-center space-y-6 ${
-                isDark ? 'bg-slate-900 border-blue-900/50' : 'bg-white border-blue-200 shadow-xl'
-              }`}
-            >
-              <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center">
-                <CheckCircle2 className="w-8 h-8" />
-              </div>
+          {/* Right Side: Form or Submission Confirmation */}
+          <div className="lg:col-span-7">
+            {submittedInquiry ? (
+              <div
+                className={`p-8 sm:p-10 rounded-xl border text-center space-y-6 ${
+                  isDark ? 'bg-[#171615] border-[#2B2927]' : 'bg-[#FFFFFF] border-[#E7E3DD] shadow-xs'
+                }`}
+              >
+                <div className="w-14 h-14 mx-auto rounded-full bg-[#B96545]/15 text-[#B96545] flex items-center justify-center">
+                  <CheckCircle2 className="w-7 h-7" />
+                </div>
 
-              <div className="space-y-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  <Package className="w-3.5 h-3.5" />
-                  Official Project Quote Ticket Generated
-                </span>
-                <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  Order Scope Registered!
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-md mx-auto">
-                  Thank you, <strong className="text-blue-500">{submittedInquiry.name}</strong>. Your official quote and specifications have been logged. Huzaif and Muhammad will review the scope and reply to <span className="font-semibold text-slate-900 dark:text-white">{submittedInquiry.email}</span> within hours.
-                </p>
-              </div>
+                <div className="space-y-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-mono font-semibold uppercase bg-[#B96545]/10 text-[#B96545] border border-[#B96545]/20">
+                    <Package className="w-3.5 h-3.5" />
+                    Project Scope Ticket Registered
+                  </span>
+                  <h3 className="font-serif text-3xl text-[#191919] dark:text-[#FAF9F6]">
+                    Thank you, {submittedInquiry.name}.
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#6E6861] dark:text-[#9E978E] max-w-md mx-auto leading-relaxed">
+                    Your specifications have been logged into our ledger. Huzaif and Muhammad will review the scope and reply to <strong className="text-[#191919] dark:text-[#FAF9F6]">{submittedInquiry.email}</strong> shortly.
+                  </p>
+                </div>
 
-              {/* Official Quote Ticket Card */}
-              {generatedOrder && (
-                <div className={`p-5 rounded-2xl border text-left text-xs space-y-3 max-w-md mx-auto ${
-                  isDark ? 'bg-[#090F1F] border-slate-700/80' : 'bg-slate-50 border-slate-200 shadow-sm'
-                }`}>
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
-                    <div>
-                      <span className="text-[10px] font-mono text-slate-400 uppercase">Order Ticket ID:</span>
-                      <div className="font-mono font-black text-sm text-cyan-400 flex items-center gap-2">
-                        <span>{generatedOrder.id}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            navigator.clipboard.writeText(generatedOrder.id);
-                            setCopiedTicket(true);
-                            setTimeout(() => setCopiedTicket(false), 2000);
-                          }}
-                          className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
-                          title="Copy Ticket ID"
-                        >
-                          {copiedTicket ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
+                {/* Ticket Details */}
+                {generatedOrder && (
+                  <div className={`p-5 rounded-lg border text-left text-xs font-mono space-y-3 max-w-md mx-auto ${
+                    isDark ? 'bg-[#1F1E1C] border-[#2B2927]' : 'bg-[#F4F1EA] border-[#E7E3DD]'
+                  }`}>
+                    <div className="flex items-center justify-between pb-2 border-b border-[#E7E3DD] dark:border-[#2B2927]">
+                      <div>
+                        <span className="text-[10px] text-[#827C74] uppercase block">Ticket ID:</span>
+                        <div className="font-bold text-sm text-[#B96545] flex items-center gap-2">
+                          <span>{generatedOrder.id}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard.writeText(generatedOrder.id);
+                              setCopiedTicket(true);
+                              setTimeout(() => setCopiedTicket(false), 2000);
+                            }}
+                            className="p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 text-[#827C74] cursor-pointer"
+                            title="Copy Ticket ID"
+                          >
+                            {copiedTicket ? <Check className="w-3.5 h-3.5 text-[#B96545]" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <span className="px-2 py-0.5 rounded text-[10px] uppercase bg-[#B96545]/15 text-[#B96545] border border-[#B96545]/30">
+                        Quote Registered
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-[#827C74]">Package:</span>
+                        <strong className="text-[#191919] dark:text-[#FAF9F6]">{generatedOrder.plan}</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[#827C74]">Estimated Price:</span>
+                        <strong className="text-[#B96545]">{generatedOrder.priceUSD} ({generatedOrder.pricePKR})</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[#827C74]">Complimentary 1-Yr Hosting:</span>
+                        <span className="text-[#B96545]">Included Free</span>
                       </div>
                     </div>
-
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                      Quote Generated
-                    </span>
                   </div>
+                )}
 
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Selected Plan:</span>
-                      <strong className="text-slate-900 dark:text-white">{generatedOrder.plan} Tier</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Estimated Value:</span>
-                      <strong className="text-emerald-400">{generatedOrder.priceUSD} ({generatedOrder.pricePKR})</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-400">Complimentary 1-Yr Cloud Hosting:</span>
-                      <span className="text-emerald-400 font-semibold">Included Free</span>
-                    </div>
-                  </div>
+                <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <a
+                    href={`https://wa.me/923278280873?text=Hi%20Huzaif%20and%20Muhammad,%20I%20just%20submitted%20Quote%20Ticket%20${encodeURIComponent(
+                      generatedOrder?.id || ''
+                    )}%20for%20the%20${encodeURIComponent(submittedInquiry.selectedPlan)}%20plan.`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-5 py-2.5 rounded-lg text-xs font-semibold bg-[#B96545] hover:bg-[#A15234] text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                  >
+                    <span>Follow Up on WhatsApp</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
 
-                  {/* No Google Signup Reassurance */}
-                  <div className="p-2.5 rounded-xl bg-cyan-500/5 border border-cyan-500/15 text-[11px] text-slate-400 leading-relaxed">
-                    <span className="text-cyan-400 font-bold">No Google account required:</span> You do not need to sign up or log in. You can track this build anytime in our Client Care portal using ticket #{generatedOrder.id}.
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('portal')}
+                    className={`px-4 py-2.5 rounded-lg text-xs font-mono transition-colors border cursor-pointer ${
+                      isDark ? 'border-[#2B2927] hover:bg-[#201F1D] text-[#FAF9F6]' : 'border-[#E7E3DD] hover:bg-[#F4F1EA] text-[#191919]'
+                    }`}
+                  >
+                    View in Client Care Ledger
+                  </button>
                 </div>
-              )}
-
-              <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigate('portal')}
-                  className="px-6 py-3 rounded-xl font-display font-bold text-xs bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white transition-all shadow-md shadow-blue-600/30 flex items-center gap-2 cursor-pointer"
-                >
-                  <Package className="w-4 h-4" />
-                  <span>Open in Customer Care & Order Ledger</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-
-                <a
-                  href={`https://wa.me/923278280873?text=Hi%20Huzaif%20and%20Muhammad,%20I%20just%20generated%20Quote%20Ticket%20${encodeURIComponent(
-                    generatedOrder?.id || ''
-                  )}%20for%20the%20${encodeURIComponent(submittedInquiry.selectedPlan)}%20tier.`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-5 py-3 rounded-xl font-display font-semibold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Chat on WhatsApp</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </a>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubmittedInquiry(null);
-                    setGeneratedOrder(null);
-                    setName('');
-                    setEmail('');
-                    setMessage('');
-                  }}
-                  className={`px-5 py-3 rounded-xl font-display font-semibold text-xs border transition-colors cursor-pointer ${
-                    isDark ? 'border-slate-700 hover:bg-slate-800 text-slate-300' : 'border-slate-200 hover:bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  Start Another Quote
-                </button>
               </div>
-            </div>
-          ) : (
-            <form
-              onSubmit={handleSubmit}
-              className={`p-8 sm:p-10 rounded-2xl border space-y-6 ${
-                isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200 shadow-xl'
-              }`}
-            >
-              {/* Anti-spam honeypot (hidden from real users) */}
-              <div className="hidden" aria-hidden="true">
-                <input
-                  type="text"
-                  name="company_website_url"
-                  tabIndex={-1}
-                  value={honeypot}
-                  onChange={(e) => setHoneypot(e.target.value)}
-                  autoComplete="off"
-                />
-                <input
-                  type="hidden"
-                  name="_csrf_token"
-                  value={csrfToken}
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                {/* Full Name */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Your Name / Company <span className="text-blue-500">*</span>
-                  </label>
+            ) : (
+              <form
+                onSubmit={handleSubmit}
+                className={`p-6 sm:p-8 rounded-xl border space-y-6 ${
+                  isDark ? 'bg-[#171615] border-[#2B2927]' : 'bg-[#FFFFFF] border-[#E7E3DD] shadow-xs'
+                }`}
+              >
+                {/* Honeypot */}
+                <div className="hidden" aria-hidden="true">
                   <input
                     type="text"
-                    placeholder="e.g. Alex Morgan"
-                    value={name}
-                    onChange={(e) => {
-                      setName(e.target.value);
-                      if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
-                    }}
-                    className={`w-full px-4 py-3 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
-                      errors.name
-                        ? 'border-red-500 bg-red-500/5'
-                        : isDark
-                        ? 'bg-slate-800/80 border-slate-700 text-white placeholder-slate-500'
-                        : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
-                    }`}
+                    name="company_website_url"
+                    tabIndex={-1}
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    autoComplete="off"
                   />
-                  {errors.name && (
-                    <span className="text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {errors.name}
-                    </span>
-                  )}
-                </div>
-
-                {/* Email Address */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Work Email <span className="text-blue-500">*</span>
-                  </label>
                   <input
-                    type="email"
-                    placeholder="alex@company.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
-                    }}
-                    className={`w-full px-4 py-3 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
-                      errors.email
-                        ? 'border-red-500 bg-red-500/5'
-                        : isDark
-                        ? 'bg-slate-800/80 border-slate-700 text-white placeholder-slate-500'
-                        : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
-                    }`}
+                    type="hidden"
+                    name="_csrf_token"
+                    value={csrfToken}
                   />
-                  {errors.email && (
-                    <span className="text-xs text-red-500 flex items-center gap-1">
-                      <AlertCircle className="w-3 h-3" />
-                      {errors.email}
-                    </span>
-                  )}
                 </div>
-              </div>
 
-              {/* Phone / WhatsApp with Country Selector */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="contact-phone-input" className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Name */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-mono uppercase tracking-wider text-[#827C74]">
+                      Your Name / Company <span className="text-[#B96545]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Alex Morgan"
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-lg text-xs border focus:outline-none focus:ring-1 focus:ring-[#B96545] transition-all ${
+                        errors.name
+                          ? 'border-red-500 bg-red-500/5'
+                          : isDark
+                          ? 'bg-[#1E1D1B] border-[#2B2927] text-white placeholder-[#827C74]'
+                          : 'bg-[#F8F6F1] border-[#E7E3DD] text-[#191919] placeholder-[#827C74]'
+                      }`}
+                    />
+                    {errors.name && (
+                      <span className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" />
+                        {errors.name}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Email */}
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-mono uppercase tracking-wider text-[#827C74]">
+                      Email Address <span className="text-[#B96545]">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="alex@company.com"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+                      }}
+                      className={`w-full px-3.5 py-2.5 rounded-lg text-xs border focus:outline-none focus:ring-1 focus:ring-[#B96545] transition-all ${
+                        errors.email
+                          ? 'border-red-500 bg-red-500/5'
+                          : isDark
+                          ? 'bg-[#1E1D1B] border-[#2B2927] text-white placeholder-[#827C74]'
+                          : 'bg-[#F8F6F1] border-[#E7E3DD] text-[#191919] placeholder-[#827C74]'
+                      }`}
+                    />
+                    {errors.email && (
+                      <span className="text-xs text-red-500 flex items-center gap-1">
+                        <AlertCircle className="w-3 h-3" />
+                        {errors.email}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Phone */}
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-phone-input" className="text-xs font-mono uppercase tracking-wider text-[#827C74]">
                     Phone / WhatsApp (Optional)
                   </label>
-                  <span className="text-[10px] text-slate-500 font-mono">
-                    Select your country code
-                  </span>
+                  <PhoneCountryInput
+                    id="contact-phone-input"
+                    value={phone}
+                    onChange={(val) => setPhone(val)}
+                    isDark={isDark}
+                  />
                 </div>
-                <PhoneCountryInput
-                  id="contact-phone-input"
-                  value={phone}
-                  onChange={(val) => setPhone(val)}
-                  isDark={isDark}
-                />
-              </div>
 
-              {/* Plan Selector */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between flex-wrap gap-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Select Desired Package / Service
+                {/* Plan Selection Buttons */}
+                <div className="space-y-2">
+                  <label className="text-xs font-mono uppercase tracking-wider text-[#827C74]">
+                    Select Package
                   </label>
-                  <span className="text-[11px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
-                    🎁 Free 1-Yr Cloud Hosting included on Web
-                  </span>
-                </div>
-
-                {/* Web Plans */}
-                <div>
-                  <div className="text-[10px] uppercase font-bold text-slate-400 mb-1.5 flex items-center gap-1">
-                    <span>🌐 Custom Web Applications ({PLAN_TIERS.length} Tiers)</span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {PLAN_TIERS.map((tier) => {
                       const isSelected = selectedPlan.toLowerCase() === tier.name.toLowerCase();
                       return (
@@ -551,159 +482,75 @@ export const ContactView: React.FC<ContactViewProps> = ({
                           key={tier.id}
                           type="button"
                           onClick={() => setSelectedPlan(tier.name)}
-                          className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer flex flex-col items-center justify-center text-center gap-0.5 ${
+                          className={`py-2 px-2.5 rounded-lg text-xs font-mono border transition-all cursor-pointer text-left ${
                             isSelected
-                              ? 'bg-blue-600 border-blue-600 text-white shadow-md'
+                              ? 'bg-[#B96545] text-white border-[#B96545]'
                               : isDark
-                              ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
-                              : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
+                              ? 'bg-[#1E1D1B] border-[#2B2927] text-[#FAF9F6] hover:bg-[#252422]'
+                              : 'bg-[#F8F6F1] border-[#E7E3DD] text-[#191919] hover:bg-[#EBE7DF]'
                           }`}
                         >
-                          <span className="leading-tight">{tier.name}</span>
-                          <span className={`text-[10px] font-medium ${isSelected ? 'text-blue-100' : 'text-slate-400'}`}>
+                          <div className="font-semibold truncate">{tier.name}</div>
+                          <div className={`text-[10px] ${isSelected ? 'text-white/80' : 'text-[#827C74]'}`}>
                             {tier.pricePKR}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* n8n Automation Plans */}
-                <div>
-                  <div className="text-[10px] uppercase font-bold text-indigo-400 mb-1.5 flex items-center gap-1">
-                    <span>⚡ n8n AI &amp; Workflow Automations (5 Plans)</span>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                    {N8N_PLANS.map((nPlan) => {
-                      const isSelected = selectedPlan.toLowerCase().includes(nPlan.name.toLowerCase()) || selectedPlan === nPlan.name;
-                      return (
-                        <button
-                          key={nPlan.id}
-                          type="button"
-                          onClick={() => setSelectedPlan(nPlan.name)}
-                          className={`py-2 px-2.5 rounded-xl text-left border transition-all cursor-pointer flex items-center justify-between gap-2 ${
-                            isSelected
-                              ? 'bg-indigo-600 border-indigo-600 text-white shadow-md'
-                              : isDark
-                              ? 'bg-slate-800/60 border-slate-700 text-slate-300 hover:bg-slate-800'
-                              : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200'
-                          }`}
-                        >
-                          <div className="truncate">
-                            <div className="text-xs font-bold truncate leading-tight">{nPlan.name}</div>
-                            <div className={`text-[10px] font-mono ${isSelected ? 'text-indigo-100' : 'text-indigo-400'}`}>
-                              {nPlan.pricePKR} ({nPlan.priceUSD})
-                            </div>
                           </div>
-                          {isSelected && <Check className="w-3.5 h-3.5 text-white shrink-0" />}
                         </button>
                       );
                     })}
                   </div>
                 </div>
-              </div>
 
-              {/* Addons Selection Checkboxes */}
-              <div className="space-y-2">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Include Studio Add-Ons
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {SERVICE_ADDONS.map((addon) => {
-                    const checked = selectedAddons.includes(addon.title);
-                    return (
-                      <label
-                        key={addon.id}
-                        onClick={() => toggleAddon(addon.title)}
-                        className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors ${
-                          checked
-                            ? 'border-blue-500 bg-blue-500/10 text-blue-500 font-semibold'
-                            : isDark
-                            ? 'border-slate-800 bg-slate-800/40 text-slate-300'
-                            : 'border-slate-200 bg-slate-50 text-slate-700'
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {}}
-                          className="rounded text-blue-600 focus:ring-blue-500 pointer-events-none"
-                        />
-                        <span className="truncate">{addon.title}</span>
-                      </label>
-                    );
-                  })}
+                {/* Message */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-mono uppercase tracking-wider text-[#827C74]">
+                    Project Overview <span className="text-[#B96545]">*</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    placeholder="Tell us what your website needs, preferred launch timeframe, or any special functionality..."
+                    value={message}
+                    onChange={(e) => {
+                      setMessage(e.target.value);
+                      if (errors.message) setErrors((prev) => ({ ...prev, message: '' }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 rounded-lg text-xs border focus:outline-none focus:ring-1 focus:ring-[#B96545] transition-all ${
+                      errors.message
+                        ? 'border-red-500 bg-red-500/5'
+                        : isDark
+                        ? 'bg-[#1E1D1B] border-[#2B2927] text-white placeholder-[#827C74]'
+                        : 'bg-[#F8F6F1] border-[#E7E3DD] text-[#191919] placeholder-[#827C74]'
+                    }`}
+                  />
+                  {errors.message && (
+                    <span className="text-xs text-red-500 flex items-center gap-1">
+                      <AlertCircle className="w-3 h-3" />
+                      {errors.message}
+                    </span>
+                  )}
                 </div>
-              </div>
 
-              {/* Project Scope & Details */}
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Project Scope & Details <span className="text-blue-500">*</span>
-                </label>
-                <textarea
-                  rows={4}
-                  placeholder="Share a brief overview of what your website needs, preferred launch timeframe, or any special functionality..."
-                  value={message}
-                  onChange={(e) => {
-                    setMessage(e.target.value);
-                    if (errors.message) setErrors((prev) => ({ ...prev, message: '' }));
-                  }}
-                  className={`w-full px-4 py-3 rounded-xl text-sm border focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${
-                    errors.message
-                      ? 'border-red-500 bg-red-500/5'
-                      : isDark
-                      ? 'bg-slate-800/80 border-slate-700 text-white placeholder-slate-500'
-                      : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400'
-                  }`}
-                />
-                {errors.message && (
-                  <span className="text-xs text-red-500 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" />
-                    {errors.message}
-                  </span>
-                )}
-              </div>
-
-              {/* Reassurance & Objection Handling Before CTA */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
-                <span className="flex items-center gap-1 font-semibold text-emerald-500">
-                  <Check className="w-3.5 h-3.5 text-emerald-500 stroke-[3]" />
-                  100% Free Consultation
-                </span>
-                <span className="flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5 text-blue-500 stroke-[3]" />
-                  Direct Reply From Huzaif &amp; Muhammad
-                </span>
-                <span>No spam or locked commitments</span>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-4 rounded-xl font-display font-bold text-sm bg-blue-600 hover:bg-blue-500 disabled:opacity-60 text-white transition-all shadow-xl shadow-blue-600/30 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                {isSubmitting ? (
-                  <>
-                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Transmitting Inquiry...
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    Request Free Project Scope &amp; Quote
-                  </>
-                )}
-              </button>
-              <p className="text-[10px] text-center text-slate-400">
-                You will receive a clear timeline and milestone breakdown on WhatsApp or Email within 24 hours.
-              </p>
-            </form>
-          )}
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3 rounded-lg text-xs font-semibold bg-[#B96545] hover:bg-[#A15234] disabled:opacity-60 text-white transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      <span>Transmitting Inquiry...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Request Free Project Scope &amp; Quote</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       </div>
     </div>
-  </div>
   );
 };
