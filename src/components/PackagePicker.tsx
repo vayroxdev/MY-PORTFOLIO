@@ -153,13 +153,13 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
 
       {/* PLANS GRID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredPlans.map((tier) => {
+        {filteredPlans.map((tier, index) => {
           const isSelected = selectedPlanId === tier.id;
           const isN8N = tier.category === 'n8n';
 
           return (
             <div
-              key={`plan-${tier.id}`}
+              key={`plan-${tier.id}-${index}`}
               onClick={() => setSelectedPlanId(tier.id)}
               className={`relative cursor-pointer rounded-xl p-5 sm:p-6 transition-all border flex flex-col justify-between h-full ${
                 isSelected
@@ -235,7 +235,7 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
                     Deliverables:
                   </span>
                   {tier.features.slice(0, 5).map((feat, i) => (
-                    <div key={`${tier.id}-feat-${i}`} className="flex items-start gap-2 text-xs">
+                    <div key={`${tier.id}-${index}-feat-${i}`} className="flex items-start gap-2 text-xs">
                       <Check className="w-3.5 h-3.5 text-[#B96545] shrink-0 mt-0.5" />
                       <span className="text-[#504B45] dark:text-[#C9C4BC]">{feat}</span>
                     </div>
