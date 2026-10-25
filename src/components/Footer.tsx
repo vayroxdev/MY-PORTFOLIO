@@ -2,7 +2,7 @@ import React from 'react';
 import { NavPage } from '../types';
 import { STUDIO_INFO } from '../data/studioData';
 import { Logo } from './Logo';
-import { Mail, ArrowUpRight, ShieldCheck, Eye, CheckCircle2, MessageSquare } from 'lucide-react';
+import { Mail, ArrowUpRight, ShieldCheck, Eye, CheckCircle2, MessageSquare, Facebook, Instagram } from 'lucide-react';
 
 interface FooterProps {
   onNavigate: (page: NavPage) => void;
@@ -56,6 +56,34 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, isDark, onOpenAccess
                   <span>{STUDIO_INFO.email}</span>
                 </a>
               </div>
+
+              {/* F12: Social Links (hidden if URL is empty) */}
+              {(STUDIO_INFO.facebookUrl || STUDIO_INFO.instagramUrl) && (
+                <div className="flex items-center gap-2 pt-2">
+                  {STUDIO_INFO.facebookUrl && (
+                    <a
+                      href={STUDIO_INFO.facebookUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 rounded-md border border-[rgba(244,240,232,0.1)] hover:text-[#B96545] transition-colors"
+                      aria-label="Facebook"
+                    >
+                      <Facebook className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                  {STUDIO_INFO.instagramUrl && (
+                    <a
+                      href={STUDIO_INFO.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-1.5 rounded-md border border-[rgba(244,240,232,0.1)] hover:text-[#B96545] transition-colors"
+                      aria-label="Instagram"
+                    >
+                      <Instagram className="w-3.5 h-3.5" />
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

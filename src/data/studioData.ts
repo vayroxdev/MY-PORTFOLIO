@@ -1,4 +1,4 @@
-import { PlanTier, N8NPlan, PlanItem, SpecialOffer, ServiceAddon, Founder, Inquiry, ClientReview, ClientOrder } from '../types';
+import { PlanTier, N8NPlan, PlanItem, SpecialOffer, ServiceAddon, Founder, Inquiry, ClientReview, ClientOrder, WebsiteProject } from '../types';
 
 export const STUDIO_INFO = {
   name: 'Vayrox Development',
@@ -8,7 +8,10 @@ export const STUDIO_INFO = {
   phone: '03278280873',
   phoneFormatted: '0327 8280873',
   phoneInternational: '+92 327 8280873',
-  whatsappUrl: 'https://wa.me/923278280873?text=Hello%20Huzaif%20and%20Muhammad,%20I%20saw%20your%20portfolio%20and%20I%20am%20interested%20in%20working%20with%20Vayrox%20Development.',
+  whatsappUrl: 'https://wa.me/923278280873?text=Hi%20Vayrox,%20I%20saw%20your%20website%20and%20I%27d%20like%20to%20talk%20about%20a%20project.',
+  whatsappPrefilledText: "Hi Vayrox, I saw your website and I'd like to talk about a project.",
+  facebookUrl: '',
+  instagramUrl: '',
   notificationReceiver: 'vayroxdevolopment@gmail.com',
   clientLanguages: 'English, Urdu, and Arabic',
   rating: '4.9/5',
@@ -195,19 +198,19 @@ export const FOUNDERS: Founder[] = [
   {
     name: 'Huzaif',
     role: 'Developer & Co-Founder',
-    bio: 'Co-Founder & Developer. Builds fast backend code, secure databases, custom admin panels, and WhatsApp automations. Passionate about automating daily business tasks and making websites easy to manage.',
-    focusAreas: ['Custom Admin Panels', 'WhatsApp & n8n Automations', 'Backend & Databases', 'Security'],
-    technicalPillars: ['Workflow Automations', 'React & TypeScript', 'Node.js & Databases', 'Admin Dashboards'],
+    bio: 'Co-Founder & Lead Engineer. Builds robust backend architectures, secure databases, custom admin control panels, and automated business workflows. Focused on engineering high-speed web infrastructure and effortless client management.',
+    focusAreas: ['Backend & Databases', 'Custom Admin Panels', 'Automation & Workflows', 'System Security'],
+    technicalPillars: ['Node.js & Databases', 'React & TypeScript', 'Workflow Automation', 'Admin Dashboards'],
     hobbies: ['Free Fire Gaming', 'Building Bots & Tools', 'PC Hardware', 'Exploring New Tech'],
     initials: 'H',
     avatarUrl: '/huzaif.jpg'
   },
   {
     name: 'Muhammad',
-    role: 'Developer & Co-Founder',
-    bio: 'Co-Founder & Developer. Designs clean, responsive user interfaces, smooth 3D interactive graphics, and fast cloud hosting. Dedicated to making every website look great on mobile and computer screens.',
-    focusAreas: ['Interactive 3D Visuals', 'Mobile & Desktop UI', 'Admin Panel Design', 'Cloud Hosting & SSL'],
-    technicalPillars: ['Tailwind CSS & Animations', '3D Graphics & Canvas', 'React / Vite UI', 'Fast Cloud Hosting'],
+    role: 'Co-Founder & Design Lead',
+    bio: 'Co-Founder. Heads marketing, client relations, and modern visual design. Crafts high-converting aesthetic user interfaces, brand storytelling, and ensures every client receives direct, responsive communication.',
+    focusAreas: ['Marketing & Client Relations', 'UI/UX & Brand Design', 'Interactive Graphics', 'Cloud Deployment'],
+    technicalPillars: ['Editorial UI Design', 'Client Success', 'Brand Strategy', 'Cloud Hosting & SSL'],
     hobbies: ['PUBG Gaming', 'Clean UI Design', 'Coding at Cafes', 'Discovering Web Trends'],
     initials: 'M',
     avatarUrl: '/muhammad.jpg'
@@ -678,75 +681,15 @@ export const INITIAL_ORDERS: ClientOrder[] = [
   }
 ];
 
-export const CLIENT_REVIEWS: ClientReview[] = [
-  {
-    id: 'rev-1',
-    author: 'Tariq Al-Mansoor',
-    company: 'Apex Logistics Dubai',
-    role: 'Managing Director',
-    content: 'Huzaif and Muhammad delivered our freight portal 3 days ahead of schedule. Bespoke code with zero template lag. The custom admin panel and n8n WhatsApp alerts save our team hours daily.',
-    rating: 5,
-    projectType: 'Logistics Website + Admin Panel',
-    timeAgo: '1 week ago'
-  },
-  {
-    id: 'rev-2',
-    author: 'Marcus Sterling',
-    company: 'Vanguard Capital Partners',
-    role: 'Head of Operations',
-    content: 'Vayrox rebuilt our client intake flow with interactive 3D elements. Pixel-perfect on both mobile and desktop. Best developer communication we have experienced.',
-    rating: 5,
-    projectType: 'Fintech Portal & Cloud Host',
-    timeAgo: '2 weeks ago'
-  },
-  {
-    id: 'rev-3',
-    author: 'Sarah Lin',
-    company: 'Kroma Creative Studio',
-    role: 'Co-Founder & Creative Director',
-    content: 'No unnecessary agency layers. Being able to chat directly with Huzaif and Muhammad on WhatsApp made revisions effortless. 10/10 craftsmanship.',
-    rating: 5,
-    projectType: 'Design Agency Full Build',
-    timeAgo: '3 weeks ago'
-  },
-  {
-    id: 'rev-4',
-    author: 'Zayd Qureshi',
-    company: 'Nexus Health Systems',
-    role: 'CTO',
-    content: 'Rock-solid security, pristine dark mode, and seamless Google Analytics integration. Huzaif & Muhammad are true craftsmen.',
-    rating: 5,
-    projectType: 'Healthcare Web Portal & SEO',
-    timeAgo: '1 month ago'
-  }
-];
+export const CLIENT_REVIEWS: ClientReview[] = [];
 
 // Real Live Client Websites & Projects engineered by Huzaif & Muhammad
 import irfanPreviewImg from '../assets/images/irfan_construction_preview_1789403370592.jpg';
 import spicyPreviewImg from '../assets/images/spicy_corner_preview_1789403390039.jpg';
 import amWearPreviewImg from '../assets/images/am_wear_preview_1789403406904.jpg';
+import shoesPreviewImg from '../assets/images/shoes_preview_1792916748720.jpg';
 
-export interface WebsiteProject {
-  id: string;
-  name: string;
-  title: string;
-  url: string;
-  displayUrl: string;
-  category: string;
-  badge: string;
-  imageUrl: string;
-  headline: string;
-  description: string;
-  turnaround: string;
-  techStack: string[];
-  features: string[];
-  highlights: string[];
-  strengthId: 'business-focused' | 'branded-themed' | 'advanced-interactive';
-  strengthTitle: string;
-  strengthTagline: string;
-  strengthSummary: string;
-  whyThisDesign: string;
-}
+export { type WebsiteProject } from '../types';
 
 export const MY_WEBSITES_AND_PROJECTS: WebsiteProject[] = [
   {
@@ -761,6 +704,7 @@ export const MY_WEBSITES_AND_PROJECTS: WebsiteProject[] = [
     headline: 'Professional, Clear & Trustworthy Commercial Presence',
     description: 'A professional, clear, trustworthy, service-focused website designed around real business needs rather than unnecessary effects. Built to help commercial clients assess capabilities, review engineering milestones, and reach out immediately.',
     turnaround: 'Built in 4 Days',
+    projectType: 'Client',
     techStack: ['React', 'Tailwind CSS', 'Vite', 'Netlify Edge', 'Responsive UI', 'WhatsApp API'],
     features: [
       'Interactive architectural portfolio gallery with structural project breakdowns',
@@ -787,6 +731,7 @@ export const MY_WEBSITES_AND_PROJECTS: WebsiteProject[] = [
     headline: 'Appetizing, Creative & Highly Themed Food Showcase',
     description: 'A visually impressive, creative, highly themed, and memorable website designed around the restaurant’s distinct culinary identity. Delivers an appetizing visual atmosphere that engages food lovers and drives orders.',
     turnaround: 'Built in 3 Days',
+    projectType: 'Demo',
     techStack: ['React', 'Tailwind CSS', 'Lovable Engine', 'Interactive UI', 'Mobile-First Design'],
     features: [
       'Interactive food catalog and categorized menu explorer with prices',
@@ -813,6 +758,7 @@ export const MY_WEBSITES_AND_PROJECTS: WebsiteProject[] = [
     headline: 'Modern Animations, 3D Effects & Premium Fashion Presentation',
     description: 'An advanced interactive website featuring modern animations, interactive elements, 3D effects, premium visual presentation, and engaging user experiences. Built for an urban streetwear label that demands cutting-edge aesthetics.',
     turnaround: 'Built in 5 Days',
+    projectType: 'Concept',
     techStack: ['React', 'Tailwind CSS', 'Lovable Cloud', 'E-Commerce Storefront', 'Fluid Motion'],
     features: [
       'Sleek modern animations, subtle 3D touches, and fluid scroll interactions',
@@ -826,6 +772,33 @@ export const MY_WEBSITES_AND_PROJECTS: WebsiteProject[] = [
     strengthTagline: 'Modern Animations, 3D Effects & Premium Immersion',
     strengthSummary: 'Modern animations, interactive elements, 3D effects, and premium visual presentation that command attention and deliver an unforgettable brand impression.',
     whyThisDesign: 'Streetwear and contemporary fashion audiences appreciate aesthetics, modern digital culture, and innovation. Smooth micro-interactions and interactive 3D elements establish high-end brand prestige.'
+  },
+  {
+    id: '360-shoes',
+    name: '360 Shoes',
+    title: '360 Shoes — Footwear Boutique & 360° Interactive Showcase',
+    url: 'https://360shoes.lovable.app/',
+    displayUrl: '360shoes.lovable.app',
+    category: 'Footwear & E-Commerce Boutique',
+    badge: 'Strength 3 • 360° Interactive',
+    imageUrl: shoesPreviewImg,
+    headline: 'Interactive Sneaker Showcase with 360° Rotation & Instant WhatsApp Checkout',
+    description: 'An interactive e-commerce boutique engineered for footwear brands. Features a tactile 360-degree rotating sneaker canvas, quick size selectors, real-time stock status, and a friction-free WhatsApp checkout flow designed for rapid mobile conversions.',
+    turnaround: 'Built in 4 Days',
+    projectType: 'Concept',
+    techStack: ['React', 'TypeScript', 'Tailwind CSS', '360° Canvas', 'WhatsApp Checkout', 'Vite'],
+    features: [
+      'Interactive 360° rotating sneaker canvas with drag and pinch-to-zoom controls',
+      'One-tap WhatsApp checkout with auto-generated order summary and size selection',
+      'High-conversion mobile product page with zero lag on low-bandwidth networks',
+      'Automated product schema and OpenGraph preview for viral social sharing'
+    ],
+    highlights: ['360° Interactive Canvas', 'Friction-Free WhatsApp Checkout', 'Sub-Second Mobile UX'],
+    strengthId: 'advanced-interactive',
+    strengthTitle: '3. Advanced Interactive Website',
+    strengthTagline: '360° Product Rotation & High-Speed Mobile Checkout',
+    strengthSummary: 'Interactive 360-degree product experience giving shoppers tactile visual confidence in footwear textures, soles, and build quality.',
+    whyThisDesign: 'High-end footwear buyers demand tactile visual verification before purchasing. An interactive 360° rotation paired with instant WhatsApp checkout removes hesitation and drives immediate purchases.'
   }
 ];
 

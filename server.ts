@@ -2,10 +2,50 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { readStore, writeStore, StoredFounder, StoredFAQ, StoredInquiry, StoredOrder, StoredReview } from './server-storage';
+import { 
+  readStore, 
+  writeStore, 
+  StoredFounder, 
+  StoredFAQ, 
+  StoredInquiry, 
+  StoredOrder, 
+  StoredReview, 
+  StoredAuditLog 
+} from './server-storage';
 
-const STAFF_MASTER_PASSWORD = 'tohimtohimtohim';
+const DEFAULT_MASTER_PASSWORD = 'tohimtohimtohim';
 const activeTokens = new Set<string>();
+
+interface FailedLoginTracker {
+  attempts: number;
+  lockedUntil?: number;
+}
+const failedLogins = new Map<string, FailedLoginTracker>();
+
+function recordAudit(
+  store: ReturnType<typeof readStore>,
+  action: string,
+  targetType: StoredAuditLog['targetType'],
+  targetId: string | undefined,
+  adminName: string,
+  details: string
+): StoredAuditLog {
+  const log: StoredAuditLog = {
+    id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+    timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
+    action,
+    targetType,
+    targetId,
+    adminName: adminName || 'Huzaif & Muhammad',
+    details
+  };
+  if (!store.auditLogs) store.auditLogs = [];
+  store.auditLogs.unshift(log);
+  if (store.auditLogs.length > 500) {
+    store.auditLogs = store.auditLogs.slice(0, 500);
+  }
+  return log;
+}
 
 async function startServer() {
   const app = express();
@@ -34,14 +74,112 @@ async function startServer() {
     next();
   };
 
+  // A4: Rate-limited login with lockout after 5 failed attempts within 15 minutes
   app.post('/api/auth/login', (req, res) => {
-    const { password } = req.body;
-    if (password === STAFF_MASTER_PASSWORD) {
+    const { password, adminName } = req.body;
+    const clientIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || req.socket.remoteAddress || 'unknown';
+    const tracker = failedLogins.get(clientIp);
+    const now = Date.now();
+
+    // Check if account / IP is currently locked
+    if (tracker && tracker.lockedUntil && tracker.lockedUntil > now) {
+      const retryAfterSeconds = Math.ceil((tracker.lockedUntil - now) / 1000);
+      return res.status(429).json({
+        success: false,
+        error: `Terminal temporarily locked due to consecutive failed attempts. Please retry in ${retryAfterSeconds}s.`,
+        retryAfterSeconds,
+        locked: true
+      });
+    }
+
+    const store = readStore();
+    const currentMasterPassword = store.settings?.masterPassword || DEFAULT_MASTER_PASSWORD;
+
+    if (password && password.trim() === currentMasterPassword.trim()) {
+      // Clear failure record on success
+      failedLogins.delete(clientIp);
       const token = `vayrox_token_${Date.now()}_${Math.random().toString(36).substring(2)}`;
       activeTokens.add(token);
+
+      recordAudit(
+        store,
+        'LOGIN_SUCCESS',
+        'auth',
+        undefined,
+        adminName || 'Admin',
+        `Staff terminal authenticated successfully from IP ${clientIp}.`
+      );
+      writeStore(store);
+
       return res.json({ success: true, token });
     }
-    return res.status(401).json({ success: false, error: 'Invalid master key' });
+
+    // Handle failed attempt
+    const attempts = (tracker?.attempts || 0) + 1;
+    let lockedUntil: number | undefined = undefined;
+    if (attempts >= 5) {
+      lockedUntil = now + 15 * 60 * 1000; // 15 minutes lockout
+    }
+    failedLogins.set(clientIp, { attempts, lockedUntil });
+
+    recordAudit(
+      store,
+      'LOGIN_FAILED',
+      'auth',
+      undefined,
+      'Unauthorized',
+      `Failed login attempt #${attempts} from IP ${clientIp}.${attempts >= 5 ? ' Lockout triggered for 15 mins.' : ''}`
+    );
+    writeStore(store);
+
+    const remainingAttempts = Math.max(0, 5 - attempts);
+    if (remainingAttempts === 0) {
+      return res.status(429).json({
+        success: false,
+        error: 'Too many incorrect attempts. Terminal locked for 15 minutes for studio security.',
+        locked: true,
+        remainingAttempts: 0,
+        retryAfterSeconds: 15 * 60
+      });
+    }
+
+    return res.status(401).json({
+      success: false,
+      error: `Invalid master key. ${remainingAttempts} attempt(s) remaining before 15-minute lockout.`,
+      remainingAttempts,
+      locked: false
+    });
+  });
+
+  // A5: Password Change Endpoint
+  app.post('/api/admin/change-password', requireStaffAuth, (req, res) => {
+    const { currentPassword, newPassword, adminName } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current password and new password are required' });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters long' });
+    }
+
+    const store = readStore();
+    const currentMaster = store.settings?.masterPassword || DEFAULT_MASTER_PASSWORD;
+
+    if (currentPassword !== currentMaster) {
+      return res.status(401).json({ error: 'Current password does not match' });
+    }
+
+    store.settings.masterPassword = newPassword;
+    recordAudit(
+      store,
+      'PASSWORD_CHANGED',
+      'auth',
+      undefined,
+      adminName || 'Admin',
+      'Studio master access password was updated successfully.'
+    );
+    writeStore(store);
+
+    res.json({ success: true, message: 'Master key updated successfully.' });
   });
 
   app.post('/api/auth/logout', (req, res) => {
@@ -238,25 +376,58 @@ async function startServer() {
     };
     store.orders.unshift(newOrder);
 
+    recordAudit(
+      store,
+      'INQUIRY_RECEIVED',
+      'inquiry',
+      newInquiry.id,
+      'System Influx',
+      `New project lead received from ${name} (${email}) for plan "${selectedPlan || 'Standard'}". Auto-generated quote ${orderTicketId}.`
+    );
+
     writeStore(store);
     res.status(201).json({ success: true, inquiry: newInquiry, order: newOrder });
   });
 
   app.patch('/api/inquiries/:id', requireStaffAuth, (req, res) => {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, notes, adminName } = req.body;
     const store = readStore();
     const idx = store.inquiries.findIndex(i => i.id === id);
     if (idx === -1) return res.status(404).json({ error: 'Inquiry not found' });
-    if (status) store.inquiries[idx].status = status;
+    
+    if (status !== undefined) store.inquiries[idx].status = status;
+    if (notes !== undefined) store.inquiries[idx].notes = notes;
+
+    recordAudit(
+      store,
+      'INQUIRY_UPDATED',
+      'inquiry',
+      id,
+      adminName || 'Huzaif & Muhammad',
+      `Updated inquiry #${id}: status="${status || store.inquiries[idx].status}"${notes !== undefined ? ', notes saved' : ''}`
+    );
+
     writeStore(store);
     res.json({ success: true, inquiry: store.inquiries[idx] });
   });
 
   app.delete('/api/inquiries/:id', requireStaffAuth, (req, res) => {
     const { id } = req.params;
+    const { adminName } = req.body || {};
     const store = readStore();
+    const target = store.inquiries.find(i => i.id === id);
     store.inquiries = store.inquiries.filter(i => i.id !== id);
+
+    recordAudit(
+      store,
+      'INQUIRY_DELETED',
+      'inquiry',
+      id,
+      adminName || 'Huzaif & Muhammad',
+      `Deleted inquiry #${id} (Lead: ${target?.name || 'Unknown'}).`
+    );
+
     writeStore(store);
     res.json({ success: true });
   });
@@ -269,27 +440,50 @@ async function startServer() {
 
   app.patch('/api/admin/orders/:id', requireStaffAuth, (req, res) => {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, adminName } = req.body;
     const store = readStore();
     const idx = store.orders.findIndex(o => o.id === id);
     if (idx === -1) return res.status(404).json({ error: 'Order not found' });
     if (status) store.orders[idx].status = status;
+
+    recordAudit(
+      store,
+      'ORDER_UPDATED',
+      'order',
+      id,
+      adminName || 'Huzaif & Muhammad',
+      `Order #${id} status changed to ${status}.`
+    );
+
     writeStore(store);
     res.json({ success: true, order: store.orders[idx] });
   });
 
   app.delete('/api/admin/orders/:id', requireStaffAuth, (req, res) => {
     const { id } = req.params;
+    const { adminName } = req.body || {};
     const store = readStore();
     store.orders = store.orders.filter(o => o.id !== id);
+
+    recordAudit(
+      store,
+      'ORDER_DELETED',
+      'order',
+      id,
+      adminName || 'Huzaif & Muhammad',
+      `Order #${id} deleted from ledger.`
+    );
+
     writeStore(store);
     res.json({ success: true });
   });
 
-  // --- REVIEWS API ---
+  // --- REVIEWS API (F1: ONLY approved & verified reviews are public) ---
   app.get('/api/reviews', (req, res) => {
     const store = readStore();
-    res.json(store.reviews.filter(r => r.status !== 'hidden'));
+    // Rule F1: Hide reviews from public unless verified === true AND status === 'approved'
+    const publicReviews = store.reviews.filter(r => r.status === 'approved' && r.verified === true);
+    res.json(publicReviews);
   });
 
   app.get('/api/admin/reviews', requireStaffAuth, (req, res) => {
@@ -297,47 +491,187 @@ async function startServer() {
     res.json(store.reviews);
   });
 
-  app.post('/api/reviews', (req, res) => {
-    const { author, company, role, content, rating, projectType } = req.body;
+  app.post('/api/admin/reviews', requireStaffAuth, (req, res) => {
+    const { author, company, role, content, rating, projectType, verified, status, adminName } = req.body;
     if (!author || !content) {
       return res.status(400).json({ error: 'Author and content are required' });
     }
     const store = readStore();
     const newReview: StoredReview = {
       id: `rev-${Date.now()}`,
-      author,
-      company: company || 'Client',
-      role: role || 'Verified Client',
-      content,
-      rating: rating ? Number(rating) : 5,
+      author: author.trim(),
+      company: (company || 'Client').trim(),
+      role: (role || 'Client').trim(),
+      content: content.trim(),
+      rating: rating ? Math.min(5, Math.max(1, Number(rating))) : 5,
       projectType: projectType || 'Web Platform',
       timeAgo: 'Just now',
-      verified: true,
-      status: 'approved',
+      verified: Boolean(verified),
+      status: status || 'pending',
       date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     };
     store.reviews.unshift(newReview);
+
+    recordAudit(
+      store,
+      'REVIEW_CREATED',
+      'review',
+      newReview.id,
+      adminName || 'Huzaif & Muhammad',
+      `Created review #${newReview.id} by "${newReview.author}" (Verified: ${newReview.verified}, Status: ${newReview.status}).`
+    );
+
     writeStore(store);
     res.status(201).json({ success: true, review: newReview });
   });
 
   app.patch('/api/admin/reviews/:id', requireStaffAuth, (req, res) => {
     const { id } = req.params;
-    const { status } = req.body;
+    const { status, verified, content, author, company, role, rating, notes, adminName } = req.body;
     const store = readStore();
     const idx = store.reviews.findIndex(r => r.id === id);
     if (idx === -1) return res.status(404).json({ error: 'Review not found' });
-    if (status) store.reviews[idx].status = status;
+    
+    if (status !== undefined) store.reviews[idx].status = status;
+    if (verified !== undefined) store.reviews[idx].verified = Boolean(verified);
+    if (content !== undefined) store.reviews[idx].content = content;
+    if (author !== undefined) store.reviews[idx].author = author;
+    if (company !== undefined) store.reviews[idx].company = company;
+    if (role !== undefined) store.reviews[idx].role = role;
+    if (rating !== undefined) store.reviews[idx].rating = Number(rating);
+    if (notes !== undefined) store.reviews[idx].notes = notes;
+
+    recordAudit(
+      store,
+      'REVIEW_UPDATED',
+      'review',
+      id,
+      adminName || 'Huzaif & Muhammad',
+      `Updated review #${id}: verified=${store.reviews[idx].verified}, status=${store.reviews[idx].status}.`
+    );
+
     writeStore(store);
     res.json({ success: true, review: store.reviews[idx] });
   });
 
   app.delete('/api/admin/reviews/:id', requireStaffAuth, (req, res) => {
     const { id } = req.params;
+    const { adminName } = req.body || {};
     const store = readStore();
+    const target = store.reviews.find(r => r.id === id);
     store.reviews = store.reviews.filter(r => r.id !== id);
+
+    recordAudit(
+      store,
+      'REVIEW_DELETED',
+      'review',
+      id,
+      adminName || 'Huzaif & Muhammad',
+      `Deleted review #${id} (Author: ${target?.author || 'Unknown'}).`
+    );
+
     writeStore(store);
     res.json({ success: true });
+  });
+
+  // --- AUDIT LOGS API ---
+  app.get('/api/admin/audit-logs', requireStaffAuth, (req, res) => {
+    const store = readStore();
+    res.json(store.auditLogs || []);
+  });
+
+  app.post('/api/admin/audit-logs', requireStaffAuth, (req, res) => {
+    const { action, targetType, targetId, adminName, details } = req.body;
+    if (!action || !details) {
+      return res.status(400).json({ error: 'Action and details are required' });
+    }
+    const store = readStore();
+    const log = recordAudit(store, action, targetType || 'system', targetId, adminName, details);
+    writeStore(store);
+    res.status(201).json({ success: true, log });
+  });
+
+  // --- STUDIO SETTINGS API ---
+  app.get('/api/admin/settings', requireStaffAuth, (req, res) => {
+    const store = readStore();
+    res.json({
+      whatsappNumber: store.settings?.whatsappNumber || '0327 8280873',
+      notificationEmail: store.settings?.notificationEmail || 'vayroxdevelopment@gmail.com'
+    });
+  });
+
+  app.patch('/api/admin/settings', requireStaffAuth, (req, res) => {
+    const { whatsappNumber, notificationEmail, adminName } = req.body;
+    const store = readStore();
+    if (!store.settings) {
+      store.settings = {
+        masterPassword: DEFAULT_MASTER_PASSWORD,
+        whatsappNumber: '0327 8280873',
+        notificationEmail: 'vayroxdevelopment@gmail.com'
+      };
+    }
+    if (whatsappNumber !== undefined) store.settings.whatsappNumber = whatsappNumber;
+    if (notificationEmail !== undefined) store.settings.notificationEmail = notificationEmail;
+
+    recordAudit(
+      store,
+      'SETTINGS_UPDATED',
+      'settings',
+      undefined,
+      adminName || 'Huzaif & Muhammad',
+      'Studio contact and alert dispatch settings updated.'
+    );
+
+    writeStore(store);
+    res.json({ success: true, settings: store.settings });
+  });
+
+  // --- METRICS API ---
+  app.get('/api/admin/metrics', requireStaffAuth, (req, res) => {
+    const store = readStore();
+    const now = Date.now();
+    const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+
+    const inquiriesThisWeek = store.inquiries.filter(i => {
+      const ts = new Date(i.createdAt).getTime();
+      return !isNaN(ts) && ts >= sevenDaysAgo;
+    }).length;
+
+    const newLeads = store.inquiries.filter(i => i.status === 'new').length;
+    const contactedLeads = store.inquiries.filter(i => i.status === 'contacted' || i.status === 'scoped').length;
+    const conversionRate = store.inquiries.length > 0
+      ? Math.round((contactedLeads / store.inquiries.length) * 100)
+      : 0;
+
+    // Top requested plan
+    const planCounts: Record<string, number> = {};
+    store.inquiries.forEach(i => {
+      const p = i.selectedPlan || 'Standard';
+      planCounts[p] = (planCounts[p] || 0) + 1;
+    });
+    let topPlan = 'Standard Web';
+    let maxCount = 0;
+    Object.entries(planCounts).forEach(([p, count]) => {
+      if (count > maxCount) {
+        maxCount = count;
+        topPlan = p;
+      }
+    });
+
+    const pendingReviews = store.reviews.filter(r => r.status === 'pending').length;
+    const verifiedReviews = store.reviews.filter(r => r.verified === true && r.status === 'approved').length;
+
+    res.json({
+      totalInquiries: store.inquiries.length,
+      inquiriesThisWeek,
+      newLeads,
+      contactedLeads,
+      conversionRate,
+      topPlan,
+      totalOrders: store.orders.length,
+      pendingReviews,
+      verifiedReviews
+    });
   });
 
   // --- VITE SETUP ---

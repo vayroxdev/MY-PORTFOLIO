@@ -16,6 +16,16 @@ export const ThreeHeroCanvas: React.FC<ThreeHeroCanvasProps> = ({ theme }) => {
     let isMounted = true;
     let cleanupThree: (() => void) | undefined;
 
+    // F11: Respect prefers-reduced-motion, saveData mode, and low-spec hardware
+    const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const saveDataActive = typeof navigator !== 'undefined' && (navigator as any)?.connection?.saveData === true;
+    const isWeakHardware = typeof navigator !== 'undefined' && typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency < 4;
+
+    if (prefersReducedMotion || saveDataActive || isWeakHardware) {
+      setWebGLSupported(false);
+      return;
+    }
+
     // Check basic WebGL support
     try {
       const testCanvas = document.createElement('canvas');

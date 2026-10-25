@@ -32,6 +32,8 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'web' | 'n8n'>(initialCategory);
   const [selectedAddonIds, setSelectedAddonIds] = useState<string[]>(preselectedAddons);
   const [customAutomationIdea, setCustomAutomationIdea] = useState('');
+  // F13: Pricing starting in PKR, with optional USD toggle for international visitors
+  const [currency, setCurrency] = useState<'PKR' | 'USD'>('PKR');
 
   const toggleAddon = (id: string) => {
     setSelectedAddonIds((prev) =>
@@ -97,45 +99,73 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
         </div>
       </div>
 
-      {/* Plan Category Filter Buttons */}
-      <div className="flex items-center justify-center gap-2 flex-wrap">
-        <button
-          type="button"
-          onClick={() => setSelectedCategory('all')}
-          className={`px-5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer ${
-            selectedCategory === 'all'
-              ? 'bg-[#C47748] text-white font-semibold shadow-md'
-              : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
-          }`}
-        >
-          All Packages ({uniquePlans.length})
-        </button>
+      {/* Plan Category Filter Buttons & Currency Toggle (F13) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('all')}
+            className={`px-4 sm:px-5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer ${
+              selectedCategory === 'all'
+                ? 'bg-[#C47748] text-white font-semibold shadow-md'
+                : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
+            }`}
+          >
+            All Packages ({uniquePlans.length})
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setSelectedCategory('web')}
-          className={`px-5 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
-            selectedCategory === 'web'
-              ? 'bg-[#C47748] text-white font-semibold shadow-md'
-              : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
-          }`}
-        >
-          <Globe className="w-3.5 h-3.5" />
-          Web Platforms ({uniquePlans.filter(p => p.category === 'web').length})
-        </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('web')}
+            className={`px-4 sm:px-5 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
+              selectedCategory === 'web'
+                ? 'bg-[#C47748] text-white font-semibold shadow-md'
+                : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5" />
+            Web Platforms ({uniquePlans.filter(p => p.category === 'web').length})
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setSelectedCategory('n8n')}
-          className={`px-5 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
-            selectedCategory === 'n8n'
-              ? 'bg-[#C47748] text-white font-semibold shadow-md'
-              : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
-          }`}
-        >
-          <Workflow className="w-3.5 h-3.5" />
-          n8n Automations ({uniquePlans.filter(p => p.category === 'n8n').length})
-        </button>
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('n8n')}
+            className={`px-4 sm:px-5 py-2 rounded-lg text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
+              selectedCategory === 'n8n'
+                ? 'bg-[#C47748] text-white font-semibold shadow-md'
+                : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
+            }`}
+          >
+            <Workflow className="w-3.5 h-3.5" />
+            n8n Automations ({uniquePlans.filter(p => p.category === 'n8n').length})
+          </button>
+        </div>
+
+        {/* F13: Currency Toggle: PKR starting rate by default, with optional USD toggle */}
+        <div className="inline-flex items-center p-1 rounded-xl bg-[#1C1C19] border border-[rgba(244,240,232,0.12)] text-xs font-mono">
+          <button
+            type="button"
+            onClick={() => setCurrency('PKR')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              currency === 'PKR'
+                ? 'bg-[#C47748] text-white font-bold shadow-sm'
+                : 'text-[#AAA69F] hover:text-[#F4F0E8]'
+            }`}
+          >
+            ₨ PKR
+          </button>
+          <button
+            type="button"
+            onClick={() => setCurrency('USD')}
+            className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+              currency === 'USD'
+                ? 'bg-[#C47748] text-white font-bold shadow-sm'
+                : 'text-[#AAA69F] hover:text-[#F4F0E8]'
+            }`}
+          >
+            $ USD
+          </button>
+        </div>
       </div>
 
       {/* PLANS GRID */}
@@ -178,28 +208,51 @@ export const PackagePicker: React.FC<PackagePickerProps> = ({
                   </h3>
                 </div>
 
-                {/* Pricing */}
+                {/* Pricing per F13 */}
                 <div className="mb-4">
-                  {tier.originalPricePKR && (
-                    <div className="flex items-center gap-2 mb-1 text-xs font-mono text-[#AAA69F]">
-                      <span className="line-through">{tier.originalPricePKR}</span>
-                      {tier.originalPriceUSD && <span>({tier.originalPriceUSD})</span>}
-                      {tier.discountPercent && (
-                        <span className="text-[#C47748] font-semibold">{tier.discountPercent}% OFF</span>
+                  {currency === 'PKR' ? (
+                    <>
+                      {tier.originalPricePKR && (
+                        <div className="flex items-center gap-2 mb-1 text-xs font-mono text-[#AAA69F]">
+                          <span className="line-through">{tier.originalPricePKR}</span>
+                          {tier.discountPercent && (
+                            <span className="text-[#C47748] font-semibold">{tier.discountPercent}% OFF</span>
+                          )}
+                        </div>
                       )}
-                    </div>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
+                          {tier.pricePKR}
+                        </span>
+                        {tier.priceUSD && (
+                          <span className="text-xs font-mono text-[#AAA69F]">
+                            ≈ {tier.priceUSD}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {tier.originalPriceUSD && (
+                        <div className="flex items-center gap-2 mb-1 text-xs font-mono text-[#AAA69F]">
+                          <span className="line-through">{tier.originalPriceUSD}</span>
+                          {tier.discountPercent && (
+                            <span className="text-[#C47748] font-semibold">{tier.discountPercent}% OFF</span>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
+                          {tier.priceUSD || tier.pricePKR}
+                        </span>
+                        {tier.pricePKR && (
+                          <span className="text-xs font-mono text-[#AAA69F]">
+                            ≈ {tier.pricePKR}
+                          </span>
+                        )}
+                      </div>
+                    </>
                   )}
-
-                  <div className="flex items-baseline gap-2">
-                    <span className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
-                      {tier.pricePKR}
-                    </span>
-                    {tier.priceUSD && (
-                      <span className="text-xs font-mono text-[#AAA69F]">
-                        / {tier.priceUSD}
-                      </span>
-                    )}
-                  </div>
                 </div>
 
                 <p className="text-xs font-mono text-[#C47748] mb-3">

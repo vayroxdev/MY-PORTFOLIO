@@ -9,6 +9,8 @@ import {
   TAILORED_PHILOSOPHY,
   FOUNDERS
 } from '../data/studioData';
+import irfanPreviewImg from '../assets/images/irfan_construction_preview_1789403370592.jpg';
+import spicyPreviewImg from '../assets/images/spicy_corner_preview_1789403390039.jpg';
 import { CustomerFeedbackModal } from '../components/CustomerFeedbackModal';
 import { 
   ArrowRight, 
@@ -27,7 +29,8 @@ import {
   Globe,
   Sliders,
   Terminal,
-  HeartHandshake
+  HeartHandshake,
+  Laptop
 } from 'lucide-react';
 
 interface HomeViewProps {
@@ -50,9 +53,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const featuredProject = selectedProjects[0];
   const supportingProjects = selectedProjects.slice(1, 3);
 
-  const displayReviews = (reviews && reviews.length > 0)
-    ? reviews.filter(r => r.status !== 'hidden').slice(0, 4)
-    : CLIENT_REVIEWS.slice(0, 4);
+  // F1: Only show verified testimonials on public site; hide entire section if empty
+  const displayReviews = (reviews || []).filter(r => r.verified === true && r.status === 'approved');
 
   return (
     <div className="w-full pb-24 overflow-hidden bg-[#171715] text-[#F4F0E8]">
@@ -149,23 +151,72 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           </div>
 
-          {/* Right Column: Cinematic Architectural Visual & Rotating Emblem */}
+          {/* Right Column: Hero Laptop & Phone Mockup per F4 with Zero Border Framing */}
           <div className="lg:col-span-5 relative flex justify-center items-center">
-            
-            {/* Cinematic Portrait Card Container */}
-            <div className="relative w-full max-w-md rounded-2xl overflow-hidden border border-[rgba(244,240,232,0.16)] bg-[#20201D] shadow-2xl group">
-              <div className="aspect-[4/5] relative overflow-hidden">
-                <img 
-                  src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80" 
-                  alt="Vayrox Cinematic Studio"
-                  className="w-full h-full object-cover object-center filter grayscale-[10%] contrast-[115%] group-hover:scale-105 transition-transform duration-700"
-                />
-                {/* Warm Cinematic Amber Glow & Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#171715] via-[#C47748]/10 to-transparent opacity-85" />
+            <div className="relative w-full max-w-lg">
+              
+              {/* Subtle ambient warm glow behind devices */}
+              <div 
+                aria-hidden="true" 
+                className="absolute inset-0 bg-[#C47748]/20 blur-3xl rounded-full scale-95 pointer-events-none" 
+              />
+
+              {/* Main Laptop Mockup Container */}
+              <div className="relative z-10 w-full transition-transform duration-500 hover:scale-[1.02]">
+                {/* Laptop Body */}
+                <div className="rounded-2xl p-2.5 sm:p-3 bg-[#20201D] shadow-2xl border border-[rgba(244,240,232,0.12)]">
+                  {/* Laptop Top Bezel with Camera Dot */}
+                  <div className="flex items-center justify-between px-2 pb-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-500/70" />
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500/70" />
+                    </div>
+                    <div className="w-1.5 h-1.5 rounded-full bg-[#AAA69F]/40" />
+                    <span className="text-[9px] font-mono text-[#AAA69F]/60">irfanconstruction.netlify.app</span>
+                  </div>
+
+                  {/* Laptop Screen Display */}
+                  <div className="aspect-[16/10] w-full rounded-lg overflow-hidden bg-[#171715] relative group">
+                    <img 
+                      src={irfanPreviewImg} 
+                      alt="Irfan Construction — Corporate Engineering Platform by Vayrox"
+                      className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#171715]/80 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute bottom-2.5 left-3 text-[10px] font-mono text-[#F4F0E8] bg-[#171715]/90 px-2 py-0.5 rounded border border-[rgba(244,240,232,0.15)] flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#C47748] animate-pulse" />
+                      <span>Commercial Client Platform</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Laptop Base Stand reflection */}
+                <div className="h-2 w-3/4 mx-auto bg-gradient-to-r from-transparent via-[#2A2925] to-transparent rounded-b-md" />
+              </div>
+
+              {/* Companion Smartphone Mockup Overlay */}
+              <div className="absolute -bottom-4 -right-2 sm:-bottom-6 sm:right-0 z-20 w-28 sm:w-36 rounded-2xl p-1.5 bg-[#20201D] shadow-2xl border border-[rgba(244,240,232,0.18)] transition-transform duration-500 hover:-translate-y-1">
+                {/* Phone Speaker Notch */}
+                <div className="w-8 h-1 bg-[#171715] rounded-full mx-auto mb-1.5" />
+                <div className="aspect-[9/18] w-full rounded-xl overflow-hidden bg-[#171715] relative">
+                  <img 
+                    src={spicyPreviewImg} 
+                    alt="Spicy Corner — Mobile Experience by Vayrox"
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#171715]/70 via-transparent to-transparent pointer-events-none" />
+                </div>
+              </div>
+
+              {/* Location Tag */}
+              <div className="absolute -top-3 right-2 sm:top-2 sm:right-2 z-30 px-3 py-1 rounded bg-[#171715]/90 backdrop-blur-md border border-[rgba(244,240,232,0.18)] text-[10px] font-mono text-[#F4F0E8] tracking-widest uppercase flex items-center gap-1.5 shadow-lg">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C47748]" />
+                <span>BASED IN PAKISTAN</span>
               </div>
 
               {/* Rotating Studio Circular Emblem overlay */}
-              <div className="absolute -bottom-6 -left-6 w-32 h-32 hidden sm:flex items-center justify-center pointer-events-none">
+              <div className="absolute -bottom-8 -left-6 w-28 h-28 hidden sm:flex items-center justify-center pointer-events-none z-20">
                 <div className="relative w-full h-full animate-spin-slow">
                   <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
                     <path
@@ -181,20 +232,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </svg>
                 </div>
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-10 h-10 rounded-full bg-[#171715] border border-[#C47748] flex items-center justify-center text-[#C47748] font-serif text-lg font-bold shadow-md">
+                  <div className="w-9 h-9 rounded-full bg-[#171715] border border-[#C47748] flex items-center justify-center text-[#C47748] font-serif text-base font-bold shadow-md">
                     V
                   </div>
                 </div>
               </div>
 
-              {/* Location Tag */}
-              <div className="absolute top-4 right-4 px-3 py-1 rounded bg-[#171715]/80 backdrop-blur-md border border-[rgba(244,240,232,0.15)] text-[10px] font-mono text-[#AAA69F] tracking-widest uppercase">
-                BASED IN PAKISTAN
-              </div>
             </div>
-
-            {/* Decorative Architectural Lines */}
-            <div className="absolute -inset-4 border border-[rgba(196,119,72,0.15)] rounded-3xl pointer-events-none hidden sm:block" />
           </div>
 
         </div>
@@ -227,8 +271,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </button>
         </div>
 
-        {/* 3 in a Row Grid matching reference */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        {/* Featured Projects Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {MY_WEBSITES_AND_PROJECTS.map((proj, idx) => (
             <div 
               key={proj.id}
@@ -238,21 +282,29 @@ export const HomeView: React.FC<HomeViewProps> = ({
               }}
               className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] overflow-hidden group cursor-pointer transition-all duration-300 hover:border-[#C47748]/50 shadow-xl flex flex-col justify-between"
             >
-              <div className="p-6 sm:p-8 space-y-4 z-10">
+              <div className="p-6 sm:p-7 space-y-4 z-10">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-xs font-bold text-[#C47748]">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#C47748] bg-[#C47748]/10 px-2.5 py-0.5 rounded">
-                    {proj.category}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {/* F3: Small badge for Concept and Demo projects */}
+                    {proj.projectType && proj.projectType !== 'Client' && (
+                      <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300 border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 rounded font-semibold">
+                        {proj.projectType}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-[#C47748] bg-[#C47748]/10 px-2 py-0.5 rounded truncate max-w-[120px]">
+                      {proj.category}
+                    </span>
+                  </div>
                 </div>
 
-                <h3 className="font-serif text-2xl sm:text-3xl text-[#F4F0E8] group-hover:text-[#C47748] transition-colors">
+                <h3 className="font-serif text-xl sm:text-2xl text-[#F4F0E8] group-hover:text-[#C47748] transition-colors">
                   {proj.name}
                 </h3>
 
-                <p className="font-sans text-xs sm:text-sm text-[#AAA69F] line-clamp-3 leading-relaxed">
+                <p className="font-sans text-xs text-[#AAA69F] line-clamp-3 leading-relaxed">
                   {proj.description}
                 </p>
 
@@ -277,19 +329,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       </section>
 
-      {/* 3. TRUSTED BY BUSINESSES STRIP */}
+      {/* 3. TRUSTED BY BUSINESSES STRIP (F2: Only real clients & verified projects) */}
       <section className="py-12 border-t border-b border-[rgba(244,240,232,0.08)] bg-[#1A1917]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
           <div className="flex flex-col md:flex-row items-center justify-between gap-8">
             <span className="text-xs font-mono tracking-widest text-[#AAA69F] uppercase">
-              TRUSTED BY GROWING BUSINESSES
+              FEATURED CLIENT WORK &amp; DEMOS
             </span>
-            <div className="flex flex-wrap items-center justify-center md:justify-end gap-8 lg:gap-12 opacity-85">
-              <span className="font-serif text-lg tracking-wide text-[#F4F0E8]">AM WEAR</span>
-              <span className="font-serif text-lg tracking-wide text-[#F4F0E8]">SPICY CORNERS</span>
-              <span className="font-serif text-lg tracking-wide text-[#F4F0E8]">IRFAN CONSTRUCTION</span>
-              <span className="font-serif text-lg tracking-wide text-[#F4F0E8]">BRIGHTPATH</span>
-              <span className="font-serif text-lg tracking-wide text-[#F4F0E8]">NEXTGEN</span>
+            <div className="flex flex-wrap items-center justify-center md:justify-end gap-6 lg:gap-10 opacity-85">
+              <span className="font-serif text-base sm:text-lg tracking-wide text-[#F4F0E8]">IRFAN CONSTRUCTION</span>
+              <span className="font-serif text-base sm:text-lg tracking-wide text-[#F4F0E8]">SPICY CORNER</span>
+              <span className="font-serif text-base sm:text-lg tracking-wide text-[#F4F0E8]">AM WEAR</span>
+              <span className="font-serif text-base sm:text-lg tracking-wide text-[#F4F0E8]">360 SHOES</span>
             </div>
           </div>
         </div>
@@ -414,15 +465,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-full overflow-hidden border border-[#C47748]/40 bg-[#171715]">
-                    <img 
-                      src={founder.avatarUrl} 
-                      alt={founder.name}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
-                      }}
-                    />
+                  <div className="w-16 h-16 rounded-full overflow-hidden border border-[#C47748]/50 bg-[#171715] flex items-center justify-center text-[#C47748] font-serif font-bold text-2xl shadow-inner shrink-0 relative">
+                    {founder.avatarUrl && (
+                      <img 
+                        src={founder.avatarUrl} 
+                        alt={founder.name}
+                        className="w-full h-full object-cover absolute inset-0 z-10"
+                        onError={(e) => {
+                          (e.currentTarget as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    )}
+                    <span className="select-none z-0">{founder.initials}</span>
                   </div>
                   <div>
                     <h3 className="font-serif text-2xl text-[#F4F0E8]">{founder.name}</h3>

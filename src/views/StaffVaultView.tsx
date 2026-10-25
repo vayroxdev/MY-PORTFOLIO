@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
-import { NavPage, Inquiry, ClientOrder, ClientReview, PlanItem, PlanCategory } from '../types';
+import React, { useState, useEffect } from 'react';
+import { NavPage, Inquiry, ClientOrder, ClientReview, PlanItem, PlanCategory, AuditLog } from '../types';
 import { STAFF_MASTER_PASSWORD, STUDIO_INFO, ALL_UNIFIED_PLANS } from '../data/studioData';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { sanitizeInput, checkRateLimit } from '../utils/seoAndSecurity';
+import { AdminConfirmationModal } from '../components/AdminConfirmationModal';
+import { ToastNotification, ToastItem } from '../components/ToastNotification';
+import { exportToCSV } from '../utils/csvExport';
 import { 
   Lock, 
   Unlock, 
@@ -50,7 +53,15 @@ import {
   Workflow,
   Wrench,
   Clock,
-  Save
+  Save,
+  MessageSquare,
+  History,
+  FileSpreadsheet,
+  XCircle,
+  HelpCircle,
+  Send,
+  SlidersHorizontal,
+  Key
 } from 'lucide-react';
 
 interface StaffVaultViewProps {
@@ -60,11 +71,14 @@ interface StaffVaultViewProps {
   inquiries: Inquiry[];
   onUpdateInquiryStatus: (id: string, status: Inquiry['status']) => void;
   onDeleteInquiry: (id: string) => void;
+  onUpdateInquiryNotes?: (id: string, notes: string) => void;
   orders?: ClientOrder[];
   onUpdateOrderStatus?: (id: string, status: ClientOrder['status']) => void;
   onDeleteOrder?: (id: string) => void;
   reviews?: ClientReview[];
   onUpdateReviewStatus?: (id: string, status: 'approved' | 'pending' | 'hidden') => void;
+  onToggleReviewVerified?: (id: string, verified: boolean) => void;
+  onAddReview?: (review: ClientReview) => void;
   onDeleteReview?: (id: string) => void;
   plans?: PlanItem[];
   onAddPlan?: (plan: PlanItem) => void;
@@ -80,11 +94,14 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   inquiries,
   onUpdateInquiryStatus,
   onDeleteInquiry,
+  onUpdateInquiryNotes,
   orders = [],
   onUpdateOrderStatus,
   onDeleteOrder,
   reviews = [],
   onUpdateReviewStatus,
+  onToggleReviewVerified,
+  onAddReview,
   onDeleteReview,
   plans = ALL_UNIFIED_PLANS,
   onAddPlan,
@@ -93,16 +110,143 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   onResetPlans
 }) => {
   const isDark = true;
-  // Single Master Password State
+
+  // Single Master Password State & Rate Limiting
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
-  const [activeTab, setActiveTab] = useState<'inquiries' | 'orders' | 'plans' | 'photos' | 'seo'>('inquiries');
-  
-  // Search & Filter for Inquiries
+  const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
+  const [lockoutSeconds, setLockoutSeconds] = useState<number | null>(null);
+
+  // Active Tab State (8 tabs for Phase 2)
+  const [activeTab, setActiveTab] = useState<'inquiries' | 'orders' | 'reviews' | 'audit' | 'plans' | 'photos' | 'security' | 'seo'>('inquiries');
+
+  // A6: Toast Notification System
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const showToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
+    setToasts((prev) => [...prev, { id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, type, message }]);
+  };
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  // A1: Delete Confirmation Modal State
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmLabel?: string;
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {}
+  });
+
+  // A2: Audit Logs State
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([
+    {
+      id: 'log-sys-init',
+      timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      action: 'SYSTEM_BOOT',
+      targetType: 'system',
+      adminName: 'System Engine',
+      details: 'Studio storage engine initialized with audit logging & secure authentication tracking.'
+    }
+  ]);
+  const [auditFilter, setAuditFilter] = useState<string>('all');
+  const [auditSearch, setAuditSearch] = useState<string>('');
+
+  // Fetch Audit Logs from Backend
+  const fetchAuditLogs = async () => {
+    try {
+      const token = sessionStorage.getItem('vayrox_staff_token');
+      const res = await fetch('/api/admin/audit-logs', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setAuditLogs(data);
+        }
+      }
+    } catch {
+      // Offline fallback: keep local audit logs
+    }
+  };
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchAuditLogs();
+    }
+  }, [isAuthenticated, activeTab]);
+
+  // Record Audit Log Helper (local and backend)
+  const logAuditAction = async (action: string, targetType: AuditLog['targetType'], details: string, targetId?: string) => {
+    const newLog: AuditLog = {
+      id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      action,
+      targetType,
+      targetId,
+      adminName: 'Huzaif & Muhammad',
+      details
+    };
+    setAuditLogs((prev) => [newLog, ...prev]);
+
+    try {
+      const token = sessionStorage.getItem('vayrox_staff_token');
+      await fetch('/api/admin/audit-logs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          action,
+          targetType,
+          targetId,
+          adminName: 'Huzaif & Muhammad',
+          details
+        })
+      });
+    } catch {
+      // Network silent fail
+    }
+  };
+
+  // Inquiries State & CRM Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [editingNotesId, setEditingNotesId] = useState<string | null>(null);
+  const [notesContent, setNotesContent] = useState<string>('');
+
+  // Orders State & Filters
+  const [orderSearchQuery, setOrderSearchQuery] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+
+  // Reviews Engine State & Filters (Rule F1)
+  const [reviewSearchQuery, setReviewSearchQuery] = useState('');
+  const [reviewStatusFilter, setReviewStatusFilter] = useState<string>('all');
+  const [isAddReviewModalOpen, setIsAddReviewModalOpen] = useState(false);
+  const [newReviewAuthor, setNewReviewAuthor] = useState('');
+  const [newReviewCompany, setNewReviewCompany] = useState('');
+  const [newReviewRole, setNewReviewRole] = useState('Client');
+  const [newReviewContent, setNewReviewContent] = useState('');
+  const [newReviewRating, setNewReviewRating] = useState(5);
+  const [newReviewProjectType, setNewReviewProjectType] = useState('Business Website');
+  const [newReviewVerified, setNewReviewVerified] = useState(true);
+  const [newReviewStatus, setNewReviewStatus] = useState<'approved' | 'pending' | 'hidden'>('approved');
+
+  // Security / Password Change State (A5)
+  const [currentPasswordInput, setCurrentPasswordInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState('');
+  const [passwordChangeError, setPasswordChangeError] = useState('');
+  const [passwordChangeSuccess, setPasswordChangeSuccess] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   // Plan Management States
   const [planCategoryFilter, setPlanCategoryFilter] = useState<'all' | 'web' | 'n8n'>('all');
@@ -125,7 +269,6 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
   const [formDescription, setFormDescription] = useState('');
   const [formFeaturesText, setFormFeaturesText] = useState('');
   const [formToolsText, setFormToolsText] = useState('');
-  const [planSaveSuccess, setPlanSaveSuccess] = useState('');
 
   // Founder Exact Photo states
   const [huzaifPhoto, setHuzaifPhoto] = useState<string | null>(() => localStorage.getItem('vayrox_exact_photo_huzaif'));
@@ -134,61 +277,83 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
 
   // Crawler & Indexing Simulator State
   const [selectedBot, setSelectedBot] = useState<'googlebot' | 'bingbot' | 'gptbot' | 'whatsapp'>('googlebot');
-  const [simulatedPath, setSimulatedPath] = useState<string>('/');
   const [copiedFile, setCopiedFile] = useState<string | null>(null);
 
   const handleCopyText = (text: string, label: string) => {
     navigator.clipboard.writeText(text);
     setCopiedFile(label);
+    showToast(`Copied ${label} to clipboard!`, 'info');
     setTimeout(() => setCopiedFile(null), 2500);
   };
 
-  const handleFounderPhotoUpload = (founderName: 'huzaif' | 'muhammad', file: File) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string;
-      if (dataUrl) {
-        localStorage.setItem(`vayrox_exact_photo_${founderName}`, dataUrl);
-        if (founderName === 'huzaif') setHuzaifPhoto(dataUrl);
-        if (founderName === 'muhammad') setMuhammadPhoto(dataUrl);
-        window.dispatchEvent(new Event('vayrox_photo_updated'));
-      }
-    };
-    reader.readAsDataURL(file);
-  };
+  // Lockout countdown timer
+  useEffect(() => {
+    if (!lockoutSeconds || lockoutSeconds <= 0) return;
+    const interval = setInterval(() => {
+      setLockoutSeconds((prev) => {
+        if (!prev || prev <= 1) {
+          clearInterval(interval);
+          setErrorMessage('');
+          return null;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [lockoutSeconds]);
 
-  const handleFounderPhotoRemove = (founderName: 'huzaif' | 'muhammad') => {
-    localStorage.removeItem(`vayrox_exact_photo_${founderName}`);
-    if (founderName === 'huzaif') setHuzaifPhoto(null);
-    if (founderName === 'muhammad') setMuhammadPhoto(null);
-    window.dispatchEvent(new Event('vayrox_photo_updated'));
-  };
-
-  const handleWipeAllFounderPhotos = () => {
-    localStorage.removeItem('vayrox_exact_photo_huzaif');
-    localStorage.removeItem('vayrox_exact_photo_muhammad');
-    setHuzaifPhoto(null);
-    setMuhammadPhoto(null);
-    localStorage.setItem('vayrox_founder_avatar_mode', 'vector');
-    window.dispatchEvent(new Event('vayrox_photo_updated'));
-    setPhotoWipeSuccess(true);
-    setTimeout(() => setPhotoWipeSuccess(false), 3000);
-  };
-
-  const handleVerify = (e: React.FormEvent) => {
+  // A4: Login Handler with Server & Client Rate Limiting
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    // Rate limiting (5 attempts per 5 minutes)
-    const rateCheck = checkRateLimit('staff_vault_pin', 5, 5 * 60 * 1000);
+    // Check client rate limiting as safety
+    const rateCheck = checkRateLimit('staff_vault_pin', 5, 15 * 60 * 1000);
     if (!rateCheck.allowed) {
-      setErrorMessage(`Too many incorrect attempts. Please wait ${rateCheck.retryAfterSeconds} seconds.`);
+      setLockoutSeconds(rateCheck.retryAfterSeconds);
+      setErrorMessage(`Too many incorrect attempts. Account locked for ${rateCheck.retryAfterSeconds} seconds.`);
       return;
     }
 
     setIsVerifying(true);
 
-    setTimeout(() => {
+    try {
+      // Attempt backend verification with real rate-limiting and audit log
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password: password.trim(),
+          adminName: 'Huzaif & Muhammad'
+        })
+      });
+
+      const data = await res.json();
+
+      if (res.status === 429) {
+        setLockoutSeconds(data.retryAfterSeconds || 15 * 60);
+        setErrorMessage(data.error || 'Terminal locked due to excessive failed attempts.');
+        setIsVerifying(false);
+        return;
+      }
+
+      if (res.ok && data.success) {
+        if (typeof window !== 'undefined') {
+          sessionStorage.setItem('vayrox_staff_authed', 'true');
+          if (data.token) {
+            sessionStorage.setItem('vayrox_staff_token', data.token);
+          }
+        }
+        onSetAuthenticated(true);
+        setErrorMessage('');
+        showToast('Vault unlocked. Welcome Huzaif & Muhammad.', 'success');
+      } else {
+        const remaining = data.remainingAttempts !== undefined ? data.remainingAttempts : rateCheck.attemptsLeft;
+        setAttemptsRemaining(remaining);
+        setErrorMessage(data.error || `Incorrect password. ${remaining} attempt(s) remaining.`);
+      }
+    } catch {
+      // Offline fallback: check against hardcoded key
       const cleanInput = sanitizeInput(password.trim()).toLowerCase();
       if (cleanInput === STAFF_MASTER_PASSWORD.toLowerCase()) {
         if (typeof window !== 'undefined') {
@@ -196,128 +361,361 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
         }
         onSetAuthenticated(true);
         setErrorMessage('');
+        showToast('Vault unlocked in offline mode.', 'success');
       } else {
-        setErrorMessage('Incorrect password. Access is only for Huzaif and Muhammad.');
+        setErrorMessage(`Incorrect password. ${rateCheck.attemptsLeft} attempt(s) remaining.`);
+        setAttemptsRemaining(rateCheck.attemptsLeft);
       }
+    } finally {
       setIsVerifying(false);
-    }, 350);
+    }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` }
+        });
+      } catch {
+        // network ignore
+      }
+    }
     if (typeof window !== 'undefined') {
       sessionStorage.removeItem('vayrox_staff_authed');
+      sessionStorage.removeItem('vayrox_staff_token');
     }
     onSetAuthenticated(false);
     setPassword('');
+    showToast('Terminal session locked safely.', 'info');
   };
 
-  // Export Inquiries as JSON
-  const handleExportJSON = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(inquiries, null, 2));
+  // A5: Password Change Form Handler
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordChangeError('');
+    setPasswordChangeSuccess('');
+
+    if (!currentPasswordInput) {
+      setPasswordChangeError('Please enter your current master password.');
+      return;
+    }
+    if (newPasswordInput.length < 8) {
+      setPasswordChangeError('New master password must be at least 8 characters long.');
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setPasswordChangeError('New passwords do not match. Please verify both fields.');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    const token = sessionStorage.getItem('vayrox_staff_token');
+
+    try {
+      const res = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          currentPassword: currentPasswordInput.trim(),
+          newPassword: newPasswordInput.trim(),
+          adminName: 'Huzaif & Muhammad'
+        })
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setPasswordChangeSuccess('Master password changed and saved to studio database!');
+        setCurrentPasswordInput('');
+        setNewPasswordInput('');
+        setConfirmPasswordInput('');
+        showToast('Master password successfully updated!', 'success');
+        logAuditAction('PASSWORD_CHANGED', 'auth', 'Studio master password changed via settings.');
+      } else {
+        setPasswordChangeError(data.error || 'Failed to update password.');
+      }
+    } catch (err: any) {
+      setPasswordChangeError(err.message || 'Network error updating password.');
+    } finally {
+      setIsChangingPassword(false);
+    }
+  };
+
+  // A8: Export Handlers
+  const handleExportInquiriesCSV = () => {
+    exportToCSV(
+      inquiries.map((i) => ({
+        id: i.id,
+        name: i.name,
+        email: i.email,
+        phone: i.phone || 'N/A',
+        plan: i.selectedPlan,
+        status: i.status,
+        createdAt: i.createdAt,
+        message: i.message,
+        notes: i.notes || 'None'
+      })),
+      [
+        { key: 'id', label: 'Inquiry ID' },
+        { key: 'name', label: 'Lead Name' },
+        { key: 'email', label: 'Email' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'plan', label: 'Selected Plan' },
+        { key: 'status', label: 'Status' },
+        { key: 'createdAt', label: 'Received At' },
+        { key: 'message', label: 'Client Message' },
+        { key: 'notes', label: 'Internal Notes' }
+      ],
+      'vayrox-leads'
+    );
+    showToast('Inquiries exported to CSV.', 'success');
+    logAuditAction('DATA_EXPORT', 'inquiry', 'Exported inquiries to CSV.');
+  };
+
+  const handleExportInquiriesJSON = () => {
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(inquiries, null, 2));
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `vayrox-inquiries-${new Date().toISOString().slice(0,10)}.json`);
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `vayrox-inquiries-${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    showToast('Inquiries exported to JSON.', 'success');
+    logAuditAction('DATA_EXPORT', 'inquiry', 'Exported inquiries to JSON.');
   };
 
-  // Start Editing a Plan
-  const handleStartEditPlan = (plan: PlanItem) => {
-    setEditingPlanId(plan.id);
-    setFormPlanName(plan.name);
-    setFormCategory(plan.category);
-    setFormTagline(plan.tagline);
-    setFormBadge(plan.badge || '');
-    setFormBestFor(plan.bestFor || 'Ideal for businesses and automated scaling');
-    setFormOriginalPKR(plan.originalPricePKR || '');
-    setFormOriginalUSD(plan.originalPriceUSD || '');
-    setFormDiscountPercent(plan.discountPercent || 30);
-    setFormPricePKR(plan.pricePKR);
-    setFormPriceUSD(plan.priceUSD || '');
-    setFormTurnaround(plan.turnaround);
-    setFormDescription(plan.description);
-    setFormFeaturesText(plan.features.join('\n'));
-    setFormToolsText(plan.toolsAttached ? plan.toolsAttached.join(', ') : '');
-    setIsEditingPlan(true);
-    window.scrollTo({ top: 350, behavior: 'smooth' });
+  const handleExportReviewsCSV = () => {
+    exportToCSV(
+      reviews.map((r) => ({
+        id: r.id,
+        author: r.author,
+        company: r.company,
+        role: r.role,
+        rating: r.rating,
+        verified: r.verified ? 'YES' : 'NO',
+        status: r.status,
+        date: r.date || 'N/A',
+        content: r.content
+      })),
+      [
+        { key: 'id', label: 'Review ID' },
+        { key: 'author', label: 'Author Name' },
+        { key: 'company', label: 'Company' },
+        { key: 'role', label: 'Role' },
+        { key: 'rating', label: 'Stars' },
+        { key: 'verified', label: 'Verified by Admin' },
+        { key: 'status', label: 'Publication Status' },
+        { key: 'date', label: 'Date' },
+        { key: 'content', label: 'Review Text' }
+      ],
+      'vayrox-reviews'
+    );
+    showToast('Reviews exported to CSV.', 'success');
+    logAuditAction('DATA_EXPORT', 'review', 'Exported reviews ledger to CSV.');
   };
 
-  // Start Adding a New Plan
-  const handleStartAddPlan = () => {
-    setEditingPlanId(null);
-    setFormPlanName('');
-    setFormCategory('web');
-    setFormTagline('');
-    setFormBadge('30% OFF Limited Offer');
-    setFormBestFor('Businesses, startups & e-commerce brands');
-    setFormOriginalPKR('₨35,000');
-    setFormOriginalUSD('$125');
-    setFormDiscountPercent(30);
-    setFormPricePKR('₨24,500');
-    setFormPriceUSD('$87');
-    setFormTurnaround('3–5 Days');
-    setFormDescription('High performance bespoke deliverable engineered directly by Huzaif & Muhammad.');
-    setFormFeaturesText('FREE 1 Year High-Speed Cloud Hosting & SSL\nSub-second Loading Speed\nDirect Developer Line\nFull Source Code Handover');
-    setFormToolsText('');
-    setIsEditingPlan(true);
+  const handleExportOrdersCSV = () => {
+    exportToCSV(
+      orders.map((o) => ({
+        id: o.id,
+        customerName: o.customerName,
+        customerEmail: o.customerEmail,
+        plan: o.plan,
+        pricePKR: o.pricePKR || 'N/A',
+        priceUSD: o.priceUSD || 'N/A',
+        status: o.status,
+        createdAt: o.createdAt,
+        freeHosting: o.freeHostingIncluded ? 'Included' : 'No'
+      })),
+      [
+        { key: 'id', label: 'Order ID' },
+        { key: 'customerName', label: 'Client Name' },
+        { key: 'customerEmail', label: 'Email' },
+        { key: 'plan', label: 'Plan' },
+        { key: 'pricePKR', label: 'Price (PKR)' },
+        { key: 'priceUSD', label: 'Price (USD)' },
+        { key: 'status', label: 'Status' },
+        { key: 'createdAt', label: 'Created At' },
+        { key: 'freeHosting', label: 'Free Hosting' }
+      ],
+      'vayrox-orders'
+    );
+    showToast('Orders exported to CSV.', 'success');
   };
 
-  // Save Plan (Add or Update)
-  const handleSavePlan = (e: React.FormEvent) => {
+  // Inquiry Notes Save
+  const handleSaveInquiryNotes = (id: string) => {
+    if (onUpdateInquiryNotes) {
+      onUpdateInquiryNotes(id, notesContent);
+    }
+    setEditingNotesId(null);
+    showToast('Internal note saved.', 'success');
+    logAuditAction('INQUIRY_NOTE_SAVED', 'inquiry', `Saved internal note on lead #${id}.`, id);
+  };
+
+  // F1: Add Verified Review
+  const handleCreateReviewSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formPlanName.trim() || !formPricePKR.trim()) return;
-
-    const parsedFeatures = formFeaturesText
-      .split('\n')
-      .map(f => f.trim())
-      .filter(Boolean);
-
-    const parsedTools = formToolsText
-      .split(',')
-      .map(t => t.trim())
-      .filter(Boolean);
-
-    const planToSave: PlanItem = {
-      id: editingPlanId || `plan-${Date.now()}`,
-      name: sanitizeInput(formPlanName.trim()),
-      category: formCategory,
-      tagline: sanitizeInput(formTagline.trim() || 'Custom Studio Package'),
-      badge: formBadge.trim() ? sanitizeInput(formBadge.trim()) : undefined,
-      originalPricePKR: formOriginalPKR.trim() || undefined,
-      originalPriceUSD: formOriginalUSD.trim() || undefined,
-      discountPercent: formDiscountPercent,
-      pricePKR: sanitizeInput(formPricePKR.trim()),
-      priceUSD: formPriceUSD.trim() || '$100',
-      turnaround: sanitizeInput(formTurnaround.trim() || '3–5 Days'),
-      bestFor: sanitizeInput(formBestFor.trim() || 'Ideal for businesses & automated scaling'),
-      description: sanitizeInput(formDescription.trim()),
-      features: parsedFeatures.length > 0 ? parsedFeatures : ['High performance build', '1 Year Free Hosting'],
-      toolsAttached: parsedTools.length > 0 ? parsedTools : undefined
-    };
-
-    if (editingPlanId && onUpdatePlan) {
-      onUpdatePlan(planToSave);
-      setPlanSaveSuccess(`Plan "${planToSave.name}" updated successfully!`);
-    } else if (onAddPlan) {
-      onAddPlan(planToSave);
-      setPlanSaveSuccess(`New plan "${planToSave.name}" added to public catalog!`);
+    if (!newReviewAuthor.trim() || !newReviewContent.trim()) {
+      showToast('Author name and review content are required.', 'error');
+      return;
     }
 
-    setIsEditingPlan(false);
-    setEditingPlanId(null);
-    setTimeout(() => setPlanSaveSuccess(''), 3000);
+    const reviewToAdd: ClientReview = {
+      id: `rev-${Date.now()}`,
+      author: sanitizeInput(newReviewAuthor.trim()),
+      company: sanitizeInput(newReviewCompany.trim() || 'Verified Client'),
+      role: sanitizeInput(newReviewRole.trim() || 'Client'),
+      content: sanitizeInput(newReviewContent.trim()),
+      rating: newReviewRating,
+      projectType: sanitizeInput(newReviewProjectType.trim() || 'Web Platform'),
+      timeAgo: 'Just now',
+      verified: newReviewVerified,
+      status: newReviewStatus,
+      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    };
+
+    if (onAddReview) {
+      onAddReview(reviewToAdd);
+    }
+
+    // Also sync to backend API
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch('/api/admin/reviews', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify(reviewToAdd)
+    }).catch(() => {});
+
+    showToast(
+      newReviewVerified && newReviewStatus === 'approved'
+        ? `Review by "${reviewToAdd.author}" verified and published publicly!`
+        : `Review by "${reviewToAdd.author}" saved to vault.`,
+      'success'
+    );
+
+    logAuditAction(
+      'REVIEW_CREATED',
+      'review',
+      `Added review from "${reviewToAdd.author}" (Verified: ${reviewToAdd.verified}, Status: ${reviewToAdd.status}).`,
+      reviewToAdd.id
+    );
+
+    setIsAddReviewModalOpen(false);
+    setNewReviewAuthor('');
+    setNewReviewCompany('');
+    setNewReviewRole('Client');
+    setNewReviewContent('');
+    setNewReviewRating(5);
   };
 
+  // Toggle Review Verified (F1)
+  const handleToggleVerified = (rev: ClientReview) => {
+    const nextVerified = !rev.verified;
+    if (onToggleReviewVerified) {
+      onToggleReviewVerified(rev.id, nextVerified);
+    }
+
+    // Sync to backend
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/reviews/${rev.id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ verified: nextVerified })
+    }).catch(() => {});
+
+    showToast(
+      nextVerified
+        ? `Marked "${rev.author}" as VERIFIED (eligible for public display if approved).`
+        : `Marked "${rev.author}" as UNVERIFIED (hidden from public site).`,
+      'info'
+    );
+
+    logAuditAction(
+      'REVIEW_VERIFICATION_TOGGLED',
+      'review',
+      `Changed verification status of review #${rev.id} to ${nextVerified ? 'VERIFIED' : 'UNVERIFIED'}.`,
+      rev.id
+    );
+  };
+
+  // Change Review Status (F1)
+  const handleChangeReviewStatus = (id: string, status: 'approved' | 'pending' | 'hidden') => {
+    if (onUpdateReviewStatus) {
+      onUpdateReviewStatus(id, status);
+    }
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/reviews/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ status })
+    }).catch(() => {});
+
+    showToast(`Review status updated to ${status}.`, 'info');
+    logAuditAction('REVIEW_STATUS_CHANGED', 'review', `Changed review #${id} status to "${status}".`, id);
+  };
+
+  // Filtered Inquiries
   const filteredInquiries = inquiries.filter((inq) => {
     const matchesSearch =
       inq.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       inq.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      inq.selectedPlan.toLowerCase().includes(searchQuery.toLowerCase());
+      inq.selectedPlan.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (inq.phone && inq.phone.includes(searchQuery));
     const matchesStatus = statusFilter === 'all' || inq.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
+  // Filtered Orders
+  const filteredOrders = orders.filter((o) => {
+    const matchesSearch =
+      o.customerName.toLowerCase().includes(orderSearchQuery.toLowerCase()) ||
+      o.customerEmail.toLowerCase().includes(orderSearchQuery.toLowerCase()) ||
+      o.id.toLowerCase().includes(orderSearchQuery.toLowerCase());
+    const matchesStatus = orderStatusFilter === 'all' || o.status === orderStatusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+  // Filtered Reviews
+  const filteredReviews = reviews.filter((r) => {
+    const matchesSearch =
+      r.author.toLowerCase().includes(reviewSearchQuery.toLowerCase()) ||
+      r.company.toLowerCase().includes(reviewSearchQuery.toLowerCase()) ||
+      r.content.toLowerCase().includes(reviewSearchQuery.toLowerCase());
+    
+    if (reviewStatusFilter === 'verified_only') return matchesSearch && r.verified === true;
+    if (reviewStatusFilter === 'unverified_only') return matchesSearch && !r.verified;
+    if (reviewStatusFilter === 'approved') return matchesSearch && r.status === 'approved';
+    if (reviewStatusFilter === 'pending') return matchesSearch && r.status === 'pending';
+    if (reviewStatusFilter === 'hidden') return matchesSearch && r.status === 'hidden';
+    return matchesSearch;
+  });
+
+  // Filtered Audit Logs
+  const filteredAuditLogs = auditLogs.filter((log) => {
+    const matchesCategory = auditFilter === 'all' || log.targetType === auditFilter;
+    const matchesSearch =
+      log.action.toLowerCase().includes(auditSearch.toLowerCase()) ||
+      log.details.toLowerCase().includes(auditSearch.toLowerCase()) ||
+      log.adminName.toLowerCase().includes(auditSearch.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  // Filtered Plans
   const filteredPlans = plans.filter((p) => {
     const matchesCategory = planCategoryFilter === 'all' || p.category === planCategoryFilter;
     const matchesSearch =
@@ -326,6 +724,11 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
       p.description.toLowerCase().includes(planSearch.toLowerCase());
     return matchesCategory && matchesSearch;
   });
+
+  // Metrics Calculations
+  const verifiedReviewsCount = reviews.filter((r) => r.verified === true && r.status === 'approved').length;
+  const pendingReviewsCount = reviews.filter((r) => r.status === 'pending').length;
+  const newLeadsCount = inquiries.filter((i) => i.status === 'new').length;
 
   return (
     <div className="w-full">
@@ -336,1304 +739,1694 @@ export const StaffVaultView: React.FC<StaffVaultViewProps> = ({
       />
 
       <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-8">
-      {/* If Not Authenticated: Display the Single Password Gate */}
-      {!isAuthenticated ? (
-        <div className="max-w-md mx-auto space-y-6">
-          {/* Header */}
-          <div className="text-center space-y-3">
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#C47748]/15 border border-[#C47748]/30 text-[#C47748] flex items-center justify-center shadow-lg shadow-black/40">
-              <Lock className="w-7 h-7" />
+        {/* If Not Authenticated: Display the Single Password Gate with Rate Limiting */}
+        {!isAuthenticated ? (
+          <div className="max-w-md mx-auto space-y-6">
+            {/* Header */}
+            <div className="text-center space-y-3">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-[#C47748]/15 border border-[#C47748]/30 text-[#C47748] flex items-center justify-center shadow-lg shadow-black/40">
+                <Lock className="w-7 h-7" />
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-medium tracking-wide bg-[#20201D] text-[#C47748] border border-[#C47748]/30">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C47748]" />
+                <span>Private Gate &bull; /admin/hm</span>
+              </div>
+
+              <h1 className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
+                Staff Admin Login
+              </h1>
+
+              <p className="font-sans text-xs sm:text-sm text-[#AAA69F] max-w-sm mx-auto leading-relaxed">
+                Command center restricted to <strong className="text-[#C47748]">Huzaif &amp; Muhammad</strong>. Enter your master password to unlock pipeline controls.
+              </p>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-mono font-medium tracking-wide bg-[#20201D] text-[#C47748] border border-[#C47748]/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#C47748]" />
-              <span>Private Gate &bull; /admin/hm</span>
-            </div>
+            {/* Form */}
+            <form
+              onSubmit={handleVerify}
+              className="p-6 sm:p-8 rounded-3xl border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] shadow-2xl space-y-4"
+            >
+              {errorMessage && (
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2 font-mono">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{errorMessage}</span>
+                </div>
+              )}
 
-            <h1 className="font-serif text-3xl sm:text-4xl text-[#F4F0E8] tracking-tight">
-              Staff Admin Login
-            </h1>
+              {lockoutSeconds !== null && lockoutSeconds > 0 && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2 font-mono">
+                  <Clock className="w-4 h-4 shrink-0 animate-spin" />
+                  <span>Terminal locked: retry in {lockoutSeconds} seconds</span>
+                </div>
+              )}
 
-            <p className="font-sans text-xs sm:text-sm text-[#AAA69F] max-w-sm mx-auto leading-relaxed">
-              Command center restricted to <strong className="text-[#C47748]">Huzaif &amp; Muhammad</strong>. Enter your master password to unlock pipeline controls.
-            </p>
+              <div className="space-y-1.5 text-left">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <label className="text-[#AAA69F]">
+                    Admin Master Key
+                  </label>
+                  <span className="text-[10px] text-[#C47748]">
+                    {attemptsRemaining !== null ? `${attemptsRemaining} attempts left` : '5 attempts max'}
+                  </span>
+                </div>
+
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter master password..."
+                    value={password}
+                    disabled={lockoutSeconds !== null && lockoutSeconds > 0}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                    autoFocus
+                    className="w-full pl-4 pr-11 py-3 rounded-xl text-sm font-mono border border-[rgba(244,240,232,0.16)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748] focus:ring-1 focus:ring-[#C47748] transition-all disabled:opacity-50"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAA69F] hover:text-[#F4F0E8] p-1 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isVerifying || !password.trim() || (lockoutSeconds !== null && lockoutSeconds > 0)}
+                className="w-full py-3.5 px-5 rounded-xl font-sans font-semibold text-xs sm:text-sm bg-[#C47748] hover:bg-[#B0653B] text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
+              >
+                {isVerifying ? (
+                  <span>Unlocking Vault...</span>
+                ) : (
+                  <>
+                    <KeyRound className="w-4 h-4" />
+                    <span>Enter Staff Vault</span>
+                  </>
+                )}
+              </button>
+
+              <div className="pt-2 text-center text-[11px] text-[#827C74] font-mono">
+                A4 Rate Guard: 5 failed attempts locks terminal for 15m.
+              </div>
+            </form>
           </div>
-
-          {/* Form */}
-          <form
-            onSubmit={handleVerify}
-            className="p-6 sm:p-8 rounded-3xl border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] shadow-2xl space-y-4"
-          >
-            {errorMessage && (
-              <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center gap-2 font-mono">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>{errorMessage}</span>
-              </div>
-            )}
-
-            <div className="space-y-1.5 text-left">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <label className="text-[#AAA69F]">
-                  Admin Password
-                </label>
-                <span className="text-[10px] text-[#C47748]">Private Key</span>
+        ) : (
+          /* Authenticated Staff Vault UI */
+          <div className="space-y-6">
+            {/* Top Bar with Logout & Actions */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[rgba(244,240,232,0.1)]">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#F4F0E8]">
+                    Staff Command Center &amp; Vault
+                  </h1>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    Session Active
+                  </span>
+                </div>
+                <p className="text-xs text-[#AAA69F] mt-0.5">
+                  Authenticated session for <strong className="text-[#C47748]">Huzaif &amp; Muhammad</strong>.
+                </p>
               </div>
 
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  placeholder="Enter master password..."
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (errorMessage) setErrorMessage('');
-                  }}
-                  autoFocus
-                  className="w-full pl-4 pr-11 py-3 rounded-xl text-sm font-mono border border-[rgba(244,240,232,0.16)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748] focus:ring-1 focus:ring-[#C47748] transition-all"
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('portal')}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#C47748]/10 border border-[#C47748]/25 text-[#C47748] hover:bg-[#C47748]/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  title="Jump directly to Customer Care Portal"
+                >
+                  <Package className="w-3.5 h-3.5" />
+                  <span>Customer Care</span>
+                </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#AAA69F] hover:text-[#F4F0E8] p-1 cursor-pointer"
+                  onClick={() => onNavigate('home')}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[rgba(244,240,232,0.15)] bg-[#20201D] text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#252421] transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <ExternalLink className="w-3.5 h-3.5 text-[#C47748]" />
+                  <span>Website</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Lock Vault</span>
                 </button>
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isVerifying || !password.trim()}
-              className="w-full py-3.5 px-5 rounded-xl font-sans font-semibold text-xs sm:text-sm bg-[#C47748] hover:bg-[#B0653B] text-white transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50"
-            >
-              {isVerifying ? (
-                <span>Unlocking Vault...</span>
-              ) : (
-                <>
-                  <KeyRound className="w-4 h-4" />
-                  <span>Enter Staff Vault</span>
-                </>
-              )}
-            </button>
-          </form>
-        </div>
-      ) : (
-        /* Authenticated Staff Vault UI */
-        <div className="space-y-6">
-          {/* Top Bar with Logout & Actions */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className={`font-display text-xl sm:text-2xl font-extrabold tracking-tight ${
-                  isDark ? 'text-white' : 'text-slate-900'
-                }`}>
-                  Staff Command Center &amp; Vault
-                </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  Master Key Verified
-                </span>
+            {/* Quick Metrics Bar */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                <div className="text-[11px] font-semibold text-[#AAA69F]">Total Leads</div>
+                <div className="font-serif text-2xl font-bold mt-1 text-[#F4F0E8]">
+                  {inquiries.length}
+                </div>
+                <div className="text-[10px] text-emerald-400 mt-0.5 font-mono">
+                  {newLeadsCount} new requiring reply
+                </div>
               </div>
-              <p className="text-xs text-[#AAA69F] mt-0.5">
-                Authenticated session for <strong className="text-[#C47748]">Huzaif &amp; Muhammad</strong>.
-              </p>
+
+              <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                <div className="text-[11px] font-semibold text-[#AAA69F]">Active Orders</div>
+                <div className="font-serif text-2xl font-bold mt-1 text-[#F4F0E8]">
+                  {orders.length}
+                </div>
+                <div className="text-[10px] text-[#C47748] mt-0.5">Tracking quotes &amp; builds</div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                <div className="text-[11px] font-semibold text-[#AAA69F]">Client Testimonials (F1)</div>
+                <div className="font-serif text-2xl font-bold mt-1 text-[#F4F0E8]">
+                  {verifiedReviewsCount}
+                </div>
+                <div className={`text-[10px] mt-0.5 ${verifiedReviewsCount > 0 ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  {verifiedReviewsCount > 0 ? 'Showing on public site' : 'Hidden publicly (Rule F1)'}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
+                <div className="text-[11px] font-semibold text-[#AAA69F]">Studio Security</div>
+                <div className="font-serif text-base font-bold mt-1 text-[#F4F0E8] truncate">
+                  Master Encrypted
+                </div>
+                <div className="text-[10px] text-emerald-400 mt-0.5 font-mono">
+                  Audit Logging ON
+                </div>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Tab Navigation (8 Tabs) */}
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[rgba(244,240,232,0.1)] pb-3">
               <button
                 type="button"
-                onClick={() => onNavigate('portal')}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#C47748]/10 border border-[#C47748]/25 text-[#C47748] hover:bg-[#C47748]/20 transition-colors flex items-center gap-1.5 cursor-pointer"
-                title="Jump directly to Customer Care Portal"
+                onClick={() => setActiveTab('inquiries')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'inquiries'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Leads &amp; Inquiries</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{inquiries.length}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('orders')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'orders'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
               >
                 <Package className="w-3.5 h-3.5" />
-                <span>Customer Care</span>
+                <span>Orders &amp; Quotes</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{orders.length}</span>
+              </button>
+
+              {/* TAB 3: REVIEWS ENGINE (F1) */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('reviews')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'reviews'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
+              >
+                <Star className="w-3.5 h-3.5" />
+                <span>Reviews &amp; Verification</span>
+                <span className={`px-1.5 py-0.2 rounded-full text-[10px] ${verifiedReviewsCount > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-black/20 text-[#AAA69F]'}`}>
+                  {reviews.length}
+                </span>
+              </button>
+
+              {/* TAB 4: AUDIT LEDGER (A2) */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('audit')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'audit'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
+              >
+                <History className="w-3.5 h-3.5" />
+                <span>Audit Ledger</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{auditLogs.length}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => onNavigate('home')}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[rgba(244,240,232,0.15)] bg-[#20201D] text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#252421] transition-colors flex items-center gap-1.5 cursor-pointer"
-                title="Return to Public Website"
+                onClick={() => setActiveTab('plans')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'plans'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Website</span>
+                <Tag className="w-3.5 h-3.5" />
+                <span>Plans &amp; Offers</span>
+                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{plans.length}</span>
               </button>
 
               <button
                 type="button"
-                onClick={handleExportJSON}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold border border-[rgba(244,240,232,0.15)] bg-[#20201D] text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#252421] transition-colors flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setActiveTab('photos')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'photos'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
               >
-                <Download className="w-3.5 h-3.5 text-[#C47748]" />
-                Export Leads
+                <Camera className="w-3.5 h-3.5" />
+                <span>Founders</span>
+              </button>
+
+              {/* TAB 7: SECURITY & SETTINGS (A5) */}
+              <button
+                type="button"
+                onClick={() => setActiveTab('security')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'security'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
+              >
+                <Key className="w-3.5 h-3.5" />
+                <span>Security &amp; Key</span>
               </button>
 
               <button
                 type="button"
-                onClick={handleLogout}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setActiveTab('seo')}
+                className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'seo'
+                    ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
+                    : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
+                }`}
               >
-                <LogOut className="w-3.5 h-3.5" />
-                Lock
+                <Globe className="w-3.5 h-3.5" />
+                <span>SEO &amp; Crawlers</span>
               </button>
             </div>
-          </div>
 
-          {/* Tab Navigation */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-[rgba(244,240,232,0.1)] pb-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab('inquiries')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'inquiries'
-                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
-                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
-              }`}
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>Leads &amp; Inquiries</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{inquiries.length}</span>
-            </button>
+            {/* TAB 1: INQUIRIES / LEADS CRM */}
+            {activeTab === 'inquiries' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                        Client Inquiries &amp; Project Briefs
+                      </h2>
+                      <p className="text-xs text-[#AAA69F]">Review scopes, manage follow-ups, and add internal notes.</p>
+                    </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('orders')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'orders'
-                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
-                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
-              }`}
-            >
-              <Package className="w-3.5 h-3.5" />
-              <span>Orders &amp; Quotes Ledger</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{orders.length}</span>
-            </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleExportInquiriesCSV}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#171715] hover:bg-[#252421] text-[#F4F0E8] border border-[rgba(244,240,232,0.14)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                        title="Download leads as CSV spreadsheet"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Export CSV</span>
+                      </button>
 
-            {/* TAB 3: PLANS & OFFERS MANAGER */}
-            <button
-              type="button"
-              onClick={() => setActiveTab('plans')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'plans'
-                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
-                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
-              }`}
-            >
-              <Tag className="w-3.5 h-3.5 text-[#C47748]" />
-              <span>Plans &amp; Offers Suite (30% OFF)</span>
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/20">{plans.length}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('photos')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'photos'
-                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
-                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
-              }`}
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>Founder Photos &amp; Privacy</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('seo')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'seo'
-                  ? 'bg-[#C47748] text-white shadow-md shadow-[#C47748]/20'
-                  : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D]'
-              }`}
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>Google SERP &amp; Crawlers</span>
-            </button>
-          </div>
-
-          {/* TAB 1: INQUIRIES */}
-          {activeTab === 'inquiries' && (
-            <div className="space-y-6">
-              {/* Quick Metrics Bar */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
-                  <div className="text-[11px] font-semibold text-[#AAA69F]">Total Client Leads</div>
-                  <div className="font-serif text-2xl font-bold mt-1 text-[#F4F0E8]">
-                    {inquiries.length}
-                  </div>
-                  <div className="text-[10px] text-[#C47748] mt-0.5">Direct intake requests</div>
-                </div>
-
-                <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
-                  <div className="text-[11px] font-semibold text-[#AAA69F]">Target Email Receiver</div>
-                  <div className="font-mono text-xs font-bold text-[#C47748] mt-1 truncate">
-                    {STUDIO_INFO.email}
-                  </div>
-                  <div className="text-[10px] text-emerald-400 mt-0.5">Active Studio Dispatch</div>
-                </div>
-
-                <div className="p-4 rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D]">
-                  <div className="text-[11px] font-semibold text-[#AAA69F]">Founders on Duty</div>
-                  <div className="font-serif text-base font-bold mt-1 text-[#F4F0E8]">
-                    Huzaif &amp; Muhammad
-                  </div>
-                  <div className="text-[10px] text-emerald-400 mt-0.5">Available for scoping</div>
-                </div>
-              </div>
-
-              {/* Inquiry List & Management */}
-              <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
-                  <div>
-                    <h3 className="font-serif text-xl font-bold text-[#F4F0E8]">
-                      Client Inquiries &amp; Briefs
-                    </h3>
-                    <p className="text-xs text-[#AAA69F]">Manage client proposals, scopes, and direct contacts.</p>
+                      <button
+                        type="button"
+                        onClick={handleExportInquiriesJSON}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#171715] hover:bg-[#252421] text-[#F4F0E8] border border-[rgba(244,240,232,0.14)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#C47748]" />
+                        <span>JSON</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <div className="relative flex-1 sm:w-56">
+                  {/* Filters Bar */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1">
                       <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#AAA69F]" />
                       <input
                         type="text"
-                        placeholder="Search leads..."
+                        placeholder="Search leads by name, email, plan, phone..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full pl-8 pr-3 py-1.5 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748] focus:ring-1 focus:ring-[#C47748]"
+                        className="w-full pl-8 pr-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748]"
                       />
                     </div>
 
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className="px-2.5 py-1.5 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:outline-none focus:border-[#C47748] cursor-pointer"
+                      className="px-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:outline-none focus:border-[#C47748] cursor-pointer"
                     >
-                      <option value="all">All Status</option>
-                      <option value="new">New</option>
+                      <option value="all">All Statuses ({inquiries.length})</option>
+                      <option value="new">New ({inquiries.filter((i) => i.status === 'new').length})</option>
                       <option value="reviewed">Reviewed</option>
                       <option value="scoped">Scoped</option>
                       <option value="contacted">Contacted</option>
                     </select>
                   </div>
-                </div>
 
-                {filteredInquiries.length === 0 ? (
-                  <div className="text-center py-8 text-xs text-slate-400">
-                    No matching inquiries found.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {filteredInquiries.map((inq) => (
-                      <div
-                        key={inq.id}
-                        className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors ${
-                          isDark ? 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700' : 'bg-slate-50 border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className={`font-display font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                              {inq.name}
-                            </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                              {inq.selectedPlan} Tier
-                            </span>
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
-                              inq.status === 'new' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-slate-500/15 text-slate-400'
-                            }`}>
-                              {inq.status}
-                            </span>
+                  {/* Leads List */}
+                  {filteredInquiries.length === 0 ? (
+                    /* A7: Empty State */
+                    <div className="text-center py-12 px-4 rounded-xl border border-dashed border-[rgba(244,240,232,0.1)] space-y-2">
+                      <div className="w-10 h-10 mx-auto rounded-full bg-[#171715] flex items-center justify-center text-[#AAA69F]">
+                        <Mail className="w-5 h-5" />
+                      </div>
+                      <div className="font-serif text-base font-bold text-[#F4F0E8]">No matching leads</div>
+                      <p className="text-xs text-[#AAA69F] max-w-sm mx-auto">
+                        {searchQuery || statusFilter !== 'all'
+                          ? 'No inquiries match the current search or status filter. Try resetting filters.'
+                          : 'No client proposals have been submitted yet. Submissions from the contact form appear here.'}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredInquiries.map((inq) => {
+                        const cleanPhone = inq.phone ? inq.phone.replace(/[^0-9]/g, '') : '';
+                        const isEditingThisNote = editingNotesId === inq.id;
+
+                        return (
+                          <div
+                            key={inq.id}
+                            className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] hover:border-[rgba(244,240,232,0.2)] transition-all space-y-3"
+                          >
+                            <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                              <div className="space-y-1.5">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-serif font-bold text-base text-[#F4F0E8]">
+                                    {inq.name}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#C47748]/15 text-[#C47748] border border-[#C47748]/30">
+                                    {inq.selectedPlan}
+                                  </span>
+                                  <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                                    inq.status === 'new'
+                                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                      : inq.status === 'contacted'
+                                      ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
+                                      : 'bg-slate-500/15 text-slate-300 border border-slate-700'
+                                  }`}>
+                                    {inq.status}
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-3 text-xs text-[#AAA69F]">
+                                  <a
+                                    href={`mailto:${inq.email}?subject=Vayrox%20Development%20Proposal%20for%20${encodeURIComponent(inq.selectedPlan)}`}
+                                    className="flex items-center gap-1 hover:text-[#C47748] transition-colors"
+                                  >
+                                    <Mail className="w-3 h-3 text-[#C47748]" /> {inq.email}
+                                  </a>
+
+                                  {inq.phone && (
+                                    <span className="flex items-center gap-1">
+                                      <Phone className="w-3 h-3 text-emerald-400" /> {inq.phone}
+                                    </span>
+                                  )}
+
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="w-3 h-3 text-[#AAA69F]" /> {inq.createdAt}
+                                  </span>
+                                </div>
+
+                                <p className="text-xs text-[#E5E1D8] bg-[#20201D] p-3 rounded-xl border border-[rgba(244,240,232,0.06)] leading-relaxed italic">
+                                  "{inq.message}"
+                                </p>
+
+                                {inq.selectedAddons && inq.selectedAddons.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 pt-1">
+                                    {inq.selectedAddons.map((add, aIdx) => (
+                                      <span key={aIdx} className="text-[10px] px-2 py-0.5 rounded bg-[#20201D] text-[#AAA69F] border border-[rgba(244,240,232,0.1)]">
+                                        +{add}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* Controls */}
+                              <div className="flex flex-row md:flex-col items-end gap-2 shrink-0">
+                                <div className="flex items-center gap-1.5">
+                                  {/* Quick WhatsApp Link */}
+                                  {cleanPhone && (
+                                    <a
+                                      href={`https://wa.me/${cleanPhone}?text=Hi%20${encodeURIComponent(inq.name)},%20this%20is%20Huzaif%20and%20Muhammad%20from%20Vayrox%20Development%20following%20up%20on%20your%20${encodeURIComponent(inq.selectedPlan)}%20inquiry.`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition-colors flex items-center gap-1"
+                                      title="Open chat on WhatsApp"
+                                    >
+                                      <Send className="w-3 h-3" />
+                                      <span>WhatsApp</span>
+                                    </a>
+                                  )}
+
+                                  {/* Email button */}
+                                  <a
+                                    href={`mailto:${inq.email}?subject=Vayrox%20Development%20Proposal%20for%20${encodeURIComponent(inq.selectedPlan)}`}
+                                    className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] hover:bg-[#252421] transition-colors flex items-center gap-1"
+                                    title="Send proposal email"
+                                  >
+                                    <Mail className="w-3 h-3 text-[#C47748]" />
+                                    <span>Email</span>
+                                  </a>
+                                </div>
+
+                                <div className="flex items-center gap-2">
+                                  <select
+                                    value={inq.status}
+                                    onChange={(e) => {
+                                      const nextStatus = e.target.value as Inquiry['status'];
+                                      onUpdateInquiryStatus(inq.id, nextStatus);
+                                      showToast(`Inquiry marked as ${nextStatus}.`, 'info');
+                                      logAuditAction('INQUIRY_STATUS_CHANGED', 'inquiry', `Changed lead #${inq.id} status to ${nextStatus}.`, inq.id);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg text-xs border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] cursor-pointer focus:outline-none focus:border-[#C47748]"
+                                  >
+                                    <option value="new">New</option>
+                                    <option value="reviewed">Reviewed</option>
+                                    <option value="scoped">Scoped</option>
+                                    <option value="contacted">Contacted</option>
+                                  </select>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setConfirmModal({
+                                        isOpen: true,
+                                        title: 'Delete Client Inquiry',
+                                        message: `Are you sure you want to delete the inquiry from "${inq.name}" (${inq.email})? This action cannot be undone.`,
+                                        confirmLabel: 'Delete Lead',
+                                        onConfirm: () => {
+                                          onDeleteInquiry(inq.id);
+                                          showToast(`Deleted inquiry #${inq.id}.`, 'info');
+                                          logAuditAction('INQUIRY_DELETED', 'inquiry', `Deleted inquiry from ${inq.name} (${inq.email}).`, inq.id);
+                                        }
+                                      });
+                                    }}
+                                    className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors"
+                                    title="Delete lead"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Internal Notes CRM Field */}
+                            <div className="pt-2 border-t border-[rgba(244,240,232,0.06)]">
+                              {isEditingThisNote ? (
+                                <div className="space-y-2">
+                                  <textarea
+                                    value={notesContent}
+                                    onChange={(e) => setNotesContent(e.target.value)}
+                                    placeholder="Add private note for Huzaif & Muhammad (e.g. Quoted ₨35,000, call scheduled for Tuesday)..."
+                                    rows={2}
+                                    className="w-full p-2.5 rounded-xl text-xs font-sans border border-[rgba(244,240,232,0.16)] bg-[#20201D] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748]"
+                                  />
+                                  <div className="flex items-center gap-2 justify-end">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingNotesId(null)}
+                                      className="px-2.5 py-1 rounded-lg text-xs text-[#AAA69F] hover:text-[#F4F0E8] cursor-pointer"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSaveInquiryNotes(inq.id)}
+                                      className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white transition-colors cursor-pointer flex items-center gap-1"
+                                    >
+                                      <Save className="w-3 h-3" />
+                                      <span>Save Note</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                  <div className="text-[#AAA69F] truncate">
+                                    <span className="font-semibold text-[#827C74]">Internal Note:</span>{' '}
+                                    {inq.notes ? (
+                                      <span className="text-[#F4F0E8] italic">{inq.notes}</span>
+                                    ) : (
+                                      <span className="text-[#827C74] italic">No notes added</span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingNotesId(inq.id);
+                                      setNotesContent(inq.notes || '');
+                                    }}
+                                    className="text-[11px] font-semibold text-[#C47748] hover:underline cursor-pointer shrink-0"
+                                  >
+                                    {inq.notes ? 'Edit' : '+ Add Note'}
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                            <span className="flex items-center gap-1">
-                              <Mail className="w-3 h-3 text-slate-400" /> {inq.email}
-                            </span>
-                            {inq.phone && (
-                              <span className="flex items-center gap-1">
-                                <Phone className="w-3 h-3 text-slate-400" /> {inq.phone}
+            {/* TAB 2: ORDERS & QUOTES LEDGER */}
+            {activeTab === 'orders' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                        Client Orders &amp; Project Ledger
+                      </h2>
+                      <p className="text-xs text-[#AAA69F]">Production milestones, quote tickets, and delivery tracking.</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportOrdersCSV}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#171715] hover:bg-[#252421] text-[#F4F0E8] border border-[rgba(244,240,232,0.14)] transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                    >
+                      <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Export Orders CSV</span>
+                    </button>
+                  </div>
+
+                  {/* Search and Filters */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#AAA69F]" />
+                      <input
+                        type="text"
+                        placeholder="Search orders by customer or ID..."
+                        value={orderSearchQuery}
+                        onChange={(e) => setOrderSearchQuery(e.target.value)}
+                        className="w-full pl-8 pr-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748]"
+                      />
+                    </div>
+
+                    <select
+                      value={orderStatusFilter}
+                      onChange={(e) => setOrderStatusFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:outline-none focus:border-[#C47748] cursor-pointer"
+                    >
+                      <option value="all">All Orders ({orders.length})</option>
+                      <option value="quote_generated">Quote Generated</option>
+                      <option value="order_confirmed">Confirmed</option>
+                      <option value="in_development">In Development</option>
+                      <option value="testing_and_hosting">Testing &amp; Hosting</option>
+                      <option value="completed">Completed</option>
+                    </select>
+                  </div>
+
+                  {filteredOrders.length === 0 ? (
+                    <div className="text-center py-12 px-4 rounded-xl border border-dashed border-[rgba(244,240,232,0.1)] space-y-2">
+                      <div className="w-10 h-10 mx-auto rounded-full bg-[#171715] flex items-center justify-center text-[#AAA69F]">
+                        <Package className="w-5 h-5" />
+                      </div>
+                      <div className="font-serif text-base font-bold text-[#F4F0E8]">No orders found</div>
+                      <p className="text-xs text-[#AAA69F] max-w-sm mx-auto">
+                        New orders are automatically generated when clients submit a proposal request through the website.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredOrders.map((ord) => (
+                        <div
+                          key={ord.id}
+                          className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] hover:border-[rgba(244,240,232,0.2)] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                        >
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs font-bold text-[#C47748]">
+                                {ord.id}
                               </span>
-                            )}
-                            <span className="flex items-center gap-1">
-                              <Calendar className="w-3 h-3 text-slate-400" /> {inq.createdAt}
-                            </span>
+                              <span className="font-serif font-bold text-sm text-[#F4F0E8]">
+                                {ord.customerName}
+                              </span>
+                              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#C47748]/15 text-[#C47748] border border-[#C47748]/30">
+                                {ord.plan}
+                              </span>
+                              {ord.pricePKR && (
+                                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                  {ord.pricePKR} ({ord.priceUSD || '$125'})
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="text-xs text-[#AAA69F] flex flex-wrap items-center gap-3">
+                              <span>{ord.customerEmail}</span>
+                              {ord.customerPhone && <span>{ord.customerPhone}</span>}
+                              <span>Created: {ord.createdAt}</span>
+                              <span className="text-emerald-400">1 Year Free Hosting Included</span>
+                            </div>
+
+                            <p className="text-xs text-[#E5E1D8] italic pt-0.5">
+                              "{ord.scopeDetails}"
+                            </p>
                           </div>
 
-                          <p className="text-xs text-slate-300 italic pt-1">
-                            "{inq.message}"
-                          </p>
+                          <div className="flex items-center gap-2 shrink-0">
+                            {onUpdateOrderStatus && (
+                              <select
+                                value={ord.status}
+                                onChange={(e) => {
+                                  const nextStatus = e.target.value as ClientOrder['status'];
+                                  onUpdateOrderStatus(ord.id, nextStatus);
+                                  showToast(`Order status updated to ${nextStatus}.`, 'info');
+                                  logAuditAction('ORDER_STATUS_CHANGED', 'order', `Order #${ord.id} changed to "${nextStatus}".`, ord.id);
+                                }}
+                                className="px-2.5 py-1.5 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] cursor-pointer focus:outline-none focus:border-[#C47748]"
+                              >
+                                <option value="quote_generated">Quote Generated</option>
+                                <option value="order_confirmed">Order Confirmed</option>
+                                <option value="in_development">In Development</option>
+                                <option value="testing_and_hosting">Testing &amp; Hosting</option>
+                                <option value="completed">Completed</option>
+                              </select>
+                            )}
 
-                          {inq.selectedAddons && inq.selectedAddons.length > 0 && (
-                            <div className="flex flex-wrap gap-1 pt-1">
-                              {inq.selectedAddons.map((add, aIdx) => (
-                                <span key={aIdx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                                  +{add}
-                                </span>
-                              ))}
-                            </div>
-                          )}
+                            {onDeleteOrder && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmModal({
+                                    isOpen: true,
+                                    title: 'Delete Order Record',
+                                    message: `Are you sure you want to delete order ${ord.id} for "${ord.customerName}"?`,
+                                    confirmLabel: 'Delete Order',
+                                    onConfirm: () => {
+                                      onDeleteOrder(ord.id);
+                                      showToast(`Order ${ord.id} deleted.`, 'info');
+                                      logAuditAction('ORDER_DELETED', 'order', `Deleted order ${ord.id}.`, ord.id);
+                                    }
+                                  });
+                                }}
+                                className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors"
+                                title="Delete order"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </div>
-
-                        {/* Action Buttons */}
-                        <div className="flex items-center gap-2 shrink-0">
-                          <select
-                            value={inq.status}
-                            onChange={(e) => onUpdateInquiryStatus(inq.id, e.target.value as Inquiry['status'])}
-                            className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
-                              isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-                            }`}
-                          >
-                            <option value="new">New</option>
-                            <option value="reviewed">Reviewed</option>
-                            <option value="scoped">Scoped</option>
-                            <option value="contacted">Contacted</option>
-                          </select>
-
-                          <button
-                            type="button"
-                            onClick={() => onDeleteInquiry(inq.id)}
-                            className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
-                            title="Delete lead"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 2: ORDERS & QUOTES LEDGER */}
-          {activeTab === 'orders' && (
-            <div className="space-y-6">
-              <div className={`p-4 sm:p-6 rounded-2xl border ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
-                  <div>
-                    <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      Active Client Orders &amp; Milestones
-                    </h3>
-                    <p className="text-xs text-slate-400">Track and update active web and automation projects for clients.</p>
+            {/* TAB 3: REVIEWS & TESTIMONIALS ENGINE (Rule F1) */}
+            {activeTab === 'reviews' && (
+              <div className="space-y-6">
+                {/* Honesty Rule F1 Banner */}
+                <div className="p-4 rounded-2xl bg-[#20201D] border border-[#C47748]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-[#C47748]" />
+                      <h3 className="font-serif font-bold text-sm text-[#F4F0E8]">
+                        Studio Rule F1: Verified Client Reviews Only
+                      </h3>
+                      <span className="px-2 py-0.2 rounded text-[10px] font-mono bg-[#C47748]/20 text-[#C47748]">
+                        Zero Fake Testimonials
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#AAA69F] leading-relaxed max-w-2xl">
+                      The public testimonials section on the home page is <strong className="text-[#F4F0E8]">automatically hidden</strong> unless at least one review has been marked <span className="text-emerald-400 font-bold">Approved &amp; Verified</span> by an admin.
+                    </p>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsAddReviewModalOpen(true)}
+                    className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white transition-colors flex items-center gap-1.5 cursor-pointer shrink-0 shadow-md"
+                  >
+                    <PlusCircle className="w-3.5 h-3.5" />
+                    <span>Add Verified Review</span>
+                  </button>
                 </div>
 
-                {orders.length === 0 ? (
-                  <div className="text-center py-8 text-xs text-slate-400">
-                    No active orders logged yet.
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {orders.map((order) => (
-                      <div
-                        key={order.id}
-                        className={`p-4 sm:p-5 rounded-xl border flex flex-col lg:flex-row lg:items-center justify-between gap-4 transition-all ${
-                          isDark ? 'bg-slate-900/70 border-slate-800 hover:border-slate-700' : 'bg-slate-50 border-slate-200'
-                        }`}
-                      >
-                        <div className="space-y-2 flex-1 min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-black text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
-                              {order.id}
-                            </span>
-                            <span className={`font-display font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                              {order.customerName}
-                            </span>
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400">
-                              {order.plan} Tier
-                            </span>
-                            <span className="font-mono text-xs font-bold text-emerald-400">
-                              {order.priceUSD} ({order.pricePKR})
-                            </span>
-                          </div>
+                {/* Reviews List & Controls */}
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                        Reviews Vault ({reviews.length})
+                      </h2>
+                      <p className="text-xs text-[#AAA69F]">
+                        {verifiedReviewsCount} verified &amp; approved (currently public on home page)
+                      </p>
+                    </div>
 
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                            <span>Email: <strong className="text-slate-200">{order.customerEmail}</strong></span>
-                            {order.customerPhone && <span>Phone: {order.customerPhone}</span>}
-                            <span>Created: {order.createdAt}</span>
-                            {order.domainName && <span className="text-cyan-400 font-mono">Domain: {order.domainName}</span>}
-                          </div>
-
-                          {order.scopeDetails && (
-                            <p className="text-xs text-slate-300 italic">
-                              "{order.scopeDetails}"
-                            </p>
-                          )}
-
-                          {order.addons && order.addons.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {order.addons.map((addon, aIdx) => (
-                                <span key={aIdx} className="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                                  {addon}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Status Updater & Controls */}
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="space-y-1 text-right">
-                            <label className="block text-[10px] text-slate-400 uppercase font-mono">Milestone Status:</label>
-                            <select
-                              value={order.status}
-                              onChange={(e) => onUpdateOrderStatus && onUpdateOrderStatus(order.id, e.target.value as ClientOrder['status'])}
-                              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-                              }`}
-                            >
-                              <option value="quote_generated">1. Quote Generated</option>
-                              <option value="order_confirmed">2. Order Confirmed</option>
-                              <option value="in_development">3. In Development</option>
-                              <option value="testing_and_hosting">4. Testing &amp; Cloud Hosting</option>
-                              <option value="completed">5. Live &amp; Handed Over</option>
-                            </select>
-                          </div>
-
-                          {onDeleteOrder && (
-                            <button
-                              type="button"
-                              onClick={() => onDeleteOrder(order.id)}
-                              className="p-2 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer self-end mb-0.5"
-                              title="Delete order"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: PLANS MANAGEMENT SUITE */}
-          {activeTab === 'plans' && (
-            <div className="space-y-8">
-              {/* SECTION: ADD / EDIT PLAN MODAL / FORM */}
-              {isEditingPlan && (
-                <div className={`p-5 sm:p-7 rounded-2xl border ${
-                  isDark ? 'bg-[#090F1F] border-blue-500/40 ring-2 ring-blue-500/20' : 'bg-white border-blue-300 shadow-xl'
-                }`}>
-                  <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
                     <div className="flex items-center gap-2">
-                      <Edit3 className="w-5 h-5 text-blue-500" />
-                      <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        {editingPlanId ? `Edit Plan: ${formPlanName}` : 'Add New Website / Automation Plan'}
-                      </h3>
+                      <button
+                        type="button"
+                        onClick={handleExportReviewsCSV}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#171715] hover:bg-[#252421] text-[#F4F0E8] border border-[rgba(244,240,232,0.14)] transition-colors flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Export CSV</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Filter and Search Bar */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#AAA69F]" />
+                      <input
+                        type="text"
+                        placeholder="Search reviews by client or company..."
+                        value={reviewSearchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full pl-8 pr-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748]"
+                      />
+                    </div>
+
+                    <select
+                      value={reviewStatusFilter}
+                      onChange={(e) => setReviewStatusFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:outline-none focus:border-[#C47748] cursor-pointer"
+                    >
+                      <option value="all">All Reviews ({reviews.length})</option>
+                      <option value="verified_only">Verified Only ({reviews.filter((r) => r.verified).length})</option>
+                      <option value="unverified_only">Unverified Only ({reviews.filter((r) => !r.verified).length})</option>
+                      <option value="approved">Approved</option>
+                      <option value="pending">Pending</option>
+                      <option value="hidden">Hidden</option>
+                    </select>
+                  </div>
+
+                  {filteredReviews.length === 0 ? (
+                    <div className="text-center py-12 px-4 rounded-xl border border-dashed border-[rgba(244,240,232,0.1)] space-y-2">
+                      <div className="w-10 h-10 mx-auto rounded-full bg-[#171715] flex items-center justify-center text-[#AAA69F]">
+                        <Star className="w-5 h-5 text-amber-400" />
+                      </div>
+                      <div className="font-serif text-base font-bold text-[#F4F0E8]">No client reviews currently in vault</div>
+                      <p className="text-xs text-[#AAA69F] max-w-sm mx-auto">
+                        In accordance with rule F1, unverified placeholder testimonials have been cleared. Click "Add Verified Review" once you deliver a project and receive feedback from a client.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredReviews.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] hover:border-[rgba(244,240,232,0.2)] transition-all space-y-3"
+                        >
+                          <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="font-serif font-bold text-base text-[#F4F0E8]">
+                                  {rev.author}
+                                </span>
+                                <span className="text-xs text-[#AAA69F]">
+                                  &bull; {rev.role}, {rev.company}
+                                </span>
+
+                                {/* Verification Badge */}
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleVerified(rev)}
+                                  className={`px-2 py-0.5 rounded text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-colors ${
+                                    rev.verified
+                                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                      : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                  }`}
+                                  title="Click to toggle verified status"
+                                >
+                                  {rev.verified ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                                  <span>{rev.verified ? 'Verified Client' : 'Unverified (Click to Verify)'}</span>
+                                </button>
+
+                                {/* Publication Status Pill */}
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
+                                  rev.status === 'approved'
+                                    ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30'
+                                    : rev.status === 'pending'
+                                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                    : 'bg-zinc-700 text-zinc-300'
+                                }`}>
+                                  {rev.status}
+                                </span>
+                              </div>
+
+                              {/* Star Rating */}
+                              <div className="flex items-center gap-1 text-amber-400 py-0.5">
+                                {[...Array(rev.rating || 5)].map((_, i) => (
+                                  <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
+                                ))}
+                                <span className="text-[11px] text-[#AAA69F] ml-1">
+                                  {rev.projectType} &bull; {rev.date || 'Recent'}
+                                </span>
+                              </div>
+
+                              <p className="text-xs text-[#E5E1D8] leading-relaxed italic bg-[#20201D] p-3 rounded-xl border border-[rgba(244,240,232,0.06)]">
+                                "{rev.content}"
+                              </p>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-2 shrink-0">
+                              <select
+                                value={rev.status}
+                                onChange={(e) => handleChangeReviewStatus(rev.id, e.target.value as any)}
+                                className="px-2.5 py-1 rounded-lg text-xs border border-[rgba(244,240,232,0.14)] bg-[#20201D] text-[#F4F0E8] cursor-pointer focus:outline-none focus:border-[#C47748]"
+                              >
+                                <option value="approved">Approved</option>
+                                <option value="pending">Pending</option>
+                                <option value="hidden">Hidden</option>
+                              </select>
+
+                              {onDeleteReview && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setConfirmModal({
+                                      isOpen: true,
+                                      title: 'Delete Review',
+                                      message: `Are you sure you want to delete the review by "${rev.author}"?`,
+                                      confirmLabel: 'Delete Review',
+                                      onConfirm: () => {
+                                        onDeleteReview(rev.id);
+                                        showToast(`Deleted review #${rev.id}.`, 'info');
+                                        logAuditAction('REVIEW_DELETED', 'review', `Deleted review by ${rev.author}.`, rev.id);
+                                      }
+                                    });
+                                  }}
+                                  className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer transition-colors"
+                                  title="Delete review"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 4: AUDIT LEDGER (Rule A2) */}
+            {activeTab === 'audit' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                        Studio Administrative Audit Ledger (A2)
+                      </h2>
+                      <p className="text-xs text-[#AAA69F]">
+                        Chronological record of logins, lead updates, review verifications, and system events.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={fetchAuditLogs}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#171715] hover:bg-[#252421] text-[#F4F0E8] border border-[rgba(244,240,232,0.14)] transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 text-[#C47748]" />
+                      <span>Refresh Ledger</span>
+                    </button>
+                  </div>
+
+                  {/* Filter & Search Bar */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#AAA69F]" />
+                      <input
+                        type="text"
+                        placeholder="Search audit actions, admins, or details..."
+                        value={auditSearch}
+                        onChange={(e) => setAuditSearch(e.target.value)}
+                        className="w-full pl-8 pr-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] placeholder-[#827C74] focus:outline-none focus:border-[#C47748]"
+                      />
+                    </div>
+
+                    <select
+                      value={auditFilter}
+                      onChange={(e) => setAuditFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl text-xs border border-[rgba(244,240,232,0.14)] bg-[#171715] text-[#F4F0E8] focus:outline-none focus:border-[#C47748] cursor-pointer"
+                    >
+                      <option value="all">All Event Types ({auditLogs.length})</option>
+                      <option value="auth">Authentication &amp; Keys</option>
+                      <option value="inquiry">Client Inquiries</option>
+                      <option value="review">Reviews &amp; Verification</option>
+                      <option value="order">Orders Ledger</option>
+                      <option value="system">System Boot &amp; Engine</option>
+                    </select>
+                  </div>
+
+                  {filteredAuditLogs.length === 0 ? (
+                    <div className="text-center py-12 px-4 rounded-xl border border-dashed border-[rgba(244,240,232,0.1)] space-y-2">
+                      <History className="w-8 h-8 text-[#AAA69F] mx-auto" />
+                      <div className="font-serif text-base font-bold text-[#F4F0E8]">No audit records match</div>
+                      <p className="text-xs text-[#AAA69F]">Try clearing the filter or search keyword.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {filteredAuditLogs.map((log) => (
+                        <div
+                          key={log.id}
+                          className="p-3.5 rounded-xl border border-[rgba(244,240,232,0.08)] bg-[#171715] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="flex items-start sm:items-center gap-2.5">
+                            <span className="font-mono text-[10px] text-[#827C74] shrink-0 pt-0.5 sm:pt-0">
+                              {log.timestamp}
+                            </span>
+
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase shrink-0 ${
+                              log.targetType === 'auth'
+                                ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                : log.targetType === 'review'
+                                ? 'bg-purple-500/15 text-purple-400 border border-purple-500/30'
+                                : log.targetType === 'inquiry'
+                                ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30'
+                                : 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                            }`}>
+                              {log.action}
+                            </span>
+
+                            <span className="text-[#F4F0E8] leading-relaxed">
+                              {log.details}
+                            </span>
+                          </div>
+
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#20201D] text-[#C47748] border border-[#C47748]/20 self-start sm:self-auto shrink-0">
+                            {log.adminName}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* TAB 5: PLANS & OFFERS SUITE */}
+            {activeTab === 'plans' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                        Plans, Pricing &amp; Offers Suite
+                      </h2>
+                      <p className="text-xs text-[#AAA69F]">Configure public package rates, 30% OFF campaign, and deliverables.</p>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => {
-                        setIsEditingPlan(false);
                         setEditingPlanId(null);
+                        setFormPlanName('');
+                        setFormCategory('web');
+                        setFormTagline('');
+                        setFormBadge('30% OFF Limited Offer');
+                        setFormPricePKR('₨24,500');
+                        setFormPriceUSD('$87');
+                        setFormOriginalPKR('₨35,000');
+                        setFormOriginalUSD('$125');
+                        setFormDiscountPercent(30);
+                        setFormTurnaround('3–5 Days');
+                        setFormDescription('Bespoke web platform engineered directly by Huzaif & Muhammad.');
+                        setFormFeaturesText('1 Year Free Cloud Hosting & SSL\nSub-second Loading Speed\nCustom Admin Control Panel');
+                        setIsEditingPlan(true);
                       }}
-                      className="px-3 py-1 text-xs rounded-lg border border-slate-700 text-slate-400 hover:text-white cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                     >
-                      Cancel
+                      <PlusCircle className="w-3.5 h-3.5" />
+                      <span>+ Create Custom Plan</span>
                     </button>
                   </div>
 
-                  <form onSubmit={handleSavePlan} className="space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Plan Name</label>
-                        <input
-                          type="text"
-                          value={formPlanName}
-                          onChange={(e) => setFormPlanName(e.target.value)}
-                          placeholder="e.g. AI Voice & Calling Agent"
-                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
-                          required
-                        />
-                      </div>
+                  {/* Plan Edit Modal / Form */}
+                  {isEditingPlan && (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!formPlanName.trim() || !formPricePKR.trim()) return;
 
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Plan Category</label>
-                        <select
-                          value={formCategory}
-                          onChange={(e) => setFormCategory(e.target.value as 'web' | 'n8n')}
-                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
+                        const planObj: PlanItem = {
+                          id: editingPlanId || `plan-${Date.now()}`,
+                          name: sanitizeInput(formPlanName.trim()),
+                          category: formCategory,
+                          tagline: sanitizeInput(formTagline.trim() || 'Studio Package'),
+                          badge: formBadge.trim() ? sanitizeInput(formBadge.trim()) : undefined,
+                          pricePKR: sanitizeInput(formPricePKR.trim()),
+                          priceUSD: formPriceUSD.trim() || '$100',
+                          originalPricePKR: formOriginalPKR.trim() || undefined,
+                          originalPriceUSD: formOriginalUSD.trim() || undefined,
+                          discountPercent: formDiscountPercent,
+                          turnaround: sanitizeInput(formTurnaround.trim()),
+                          bestFor: sanitizeInput(formBestFor.trim()),
+                          description: sanitizeInput(formDescription.trim()),
+                          features: formFeaturesText.split('\n').map((f) => f.trim()).filter(Boolean)
+                        };
+
+                        if (editingPlanId && onUpdatePlan) {
+                          onUpdatePlan(planObj);
+                          showToast(`Plan "${planObj.name}" updated!`, 'success');
+                          logAuditAction('PLAN_UPDATED', 'plan', `Updated plan "${planObj.name}".`, planObj.id);
+                        } else if (onAddPlan) {
+                          onAddPlan(planObj);
+                          showToast(`Plan "${planObj.name}" added to catalog!`, 'success');
+                          logAuditAction('PLAN_CREATED', 'plan', `Created new catalog plan "${planObj.name}".`, planObj.id);
+                        }
+                        setIsEditingPlan(false);
+                      }}
+                      className="p-5 rounded-2xl border border-[#C47748]/30 bg-[#171715] space-y-4"
+                    >
+                      <div className="flex items-center justify-between pb-2 border-b border-[rgba(244,240,232,0.1)]">
+                        <h3 className="font-serif font-bold text-base text-[#F4F0E8]">
+                          {editingPlanId ? 'Edit Catalog Plan' : 'Add New Studio Package'}
+                        </h3>
+                        <button
+                          type="button"
+                          onClick={() => setIsEditingPlan(false)}
+                          className="text-xs text-[#AAA69F] hover:text-[#F4F0E8] cursor-pointer"
                         >
-                          <option value="web">Web Application + Admin Panel</option>
-                          <option value="n8n">n8n AI Workflow Automation</option>
-                        </select>
+                          Cancel
+                        </button>
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Badge Tag (Optional)</label>
-                        <input
-                          type="text"
-                          value={formBadge}
-                          onChange={(e) => setFormBadge(e.target.value)}
-                          placeholder="e.g. 30% OFF Limited Offer"
-                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Tagline</label>
-                        <input
-                          type="text"
-                          value={formTagline}
-                          onChange={(e) => setFormTagline(e.target.value)}
-                          placeholder="e.g. Inbound Voice AI with Live Calendar Scheduling"
-                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
-                          required
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">Estimated Turnaround</label>
-                        <input
-                          type="text"
-                          value={formTurnaround}
-                          onChange={(e) => setFormTurnaround(e.target.value)}
-                          placeholder="e.g. 3–5 Days"
-                          className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    {/* Pricing Grid */}
-                    <div className="p-4 rounded-xl border bg-slate-950/40 border-slate-800 space-y-3">
-                      <div className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
-                        <Tag className="w-3.5 h-3.5" /> Pakistani Market Pricing &amp; Strikethrough Discount
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-1">Original Price (PKR)</label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-[#AAA69F]">Plan Name</label>
                           <input
                             type="text"
-                            value={formOriginalPKR}
-                            onChange={(e) => setFormOriginalPKR(e.target.value)}
-                            placeholder="e.g. ₨40,000"
-                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono line-through border ${
-                              isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-300 text-slate-700'
-                            }`}
+                            value={formPlanName}
+                            onChange={(e) => setFormPlanName(e.target.value)}
+                            required
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-[10px] text-slate-400 mb-1">Original Price (USD)</label>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-[#AAA69F]">Promotional Badge</label>
                           <input
                             type="text"
-                            value={formOriginalUSD}
-                            onChange={(e) => setFormOriginalUSD(e.target.value)}
-                            placeholder="e.g. $145"
-                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono line-through border ${
-                              isDark ? 'bg-slate-900 border-slate-700 text-slate-300' : 'bg-slate-50 border-slate-300 text-slate-700'
-                            }`}
+                            value={formBadge}
+                            onChange={(e) => setFormBadge(e.target.value)}
+                            placeholder="e.g. 30% OFF Limited Offer"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-[10px] text-rose-400 font-bold mb-1">Discounted 30% Price (PKR)</label>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-[#AAA69F]">Sale Price (PKR)</label>
                           <input
                             type="text"
                             value={formPricePKR}
                             onChange={(e) => setFormPricePKR(e.target.value)}
-                            placeholder="e.g. ₨28,000"
-                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-rose-500/40 ${
-                              isDark ? 'bg-slate-900 text-cyan-400' : 'bg-slate-50 text-cyan-600'
-                            }`}
                             required
+                            placeholder="₨24,500"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
                           />
                         </div>
 
-                        <div>
-                          <label className="block text-[10px] text-rose-400 font-bold mb-1">Discounted 30% Price (USD)</label>
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-[#AAA69F]">Original Price (PKR)</label>
+                          <input
+                            type="text"
+                            value={formOriginalPKR}
+                            onChange={(e) => setFormOriginalPKR(e.target.value)}
+                            placeholder="₨35,000"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-[#AAA69F]">Sale Price (USD)</label>
                           <input
                             type="text"
                             value={formPriceUSD}
                             onChange={(e) => setFormPriceUSD(e.target.value)}
-                            placeholder="e.g. $100"
-                            className={`w-full px-3 py-1.5 rounded-lg text-xs font-mono font-bold border border-rose-500/40 ${
-                              isDark ? 'bg-slate-900 text-cyan-400' : 'bg-slate-50 text-cyan-600'
-                            }`}
+                            placeholder="$87"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-[11px] font-mono text-[#AAA69F]">Turnaround Time</label>
+                          <input
+                            type="text"
+                            value={formTurnaround}
+                            onChange={(e) => setFormTurnaround(e.target.value)}
+                            placeholder="3–5 Days"
+                            className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
                           />
                         </div>
                       </div>
-                    </div>
 
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-400 mb-1">Plan Description</label>
-                      <textarea
-                        rows={2}
-                        value={formDescription}
-                        onChange={(e) => setFormDescription(e.target.value)}
-                        placeholder="Brief summary of what this deliverable achieves for the client..."
-                        className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                          isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                        }`}
-                        required
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Included Capabilities (One feature per line)
-                        </label>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-mono text-[#AAA69F]">Deliverable Features (One per line)</label>
                         <textarea
-                          rows={4}
                           value={formFeaturesText}
                           onChange={(e) => setFormFeaturesText(e.target.value)}
-                          placeholder="FREE 1 Year High-Speed Cloud Hosting & SSL&#10;Sub-second load times&#10;Full Source Code Handover"
-                          className={`w-full px-3 py-2 rounded-xl text-xs font-mono border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
-                          required
+                          rows={3}
+                          className="w-full p-2.5 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
                         />
                       </div>
 
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                          Attached Tools / APIs (Comma-separated, for n8n or integrations)
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={formToolsText}
-                          onChange={(e) => setFormToolsText(e.target.value)}
-                          placeholder="Google Calendar Tool, Twilio Voice AI, WhatsApp Cloud API, Retell Voice Node"
-                          className={`w-full px-3 py-2 rounded-xl text-xs font-mono border ${
-                            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                          }`}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3 pt-2">
-                      <button
-                        type="submit"
-                        className="px-6 py-2.5 rounded-xl font-display font-bold text-xs bg-blue-600 hover:bg-blue-500 text-white transition-all flex items-center gap-2 cursor-pointer shadow-lg shadow-blue-600/20"
-                      >
-                        <Check className="w-4 h-4" />
-                        <span>{editingPlanId ? 'Save Changes to Plan' : 'Publish Plan to Website'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditingPlan(false);
-                          setEditingPlanId(null);
-                        }}
-                        className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              )}
-
-              {/* SECTION C: LIVE PLANS CATALOG MANAGER */}
-              <div className={`p-5 sm:p-7 rounded-2xl border ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-                  <div>
-                    <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      Active Plans Catalog ({plans.length} Live Plans)
-                    </h3>
-                    <p className="text-xs text-slate-400">
-                      Unified catalog formatted with the exact same box design across web platforms and n8n automations.
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={handleStartAddPlan}
-                      className="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-blue-600/20"
-                    >
-                      <PlusCircle className="w-4 h-4" />
-                      <span>+ Add New Plan</span>
-                    </button>
-
-                    {onResetPlans && (
-                      <button
-                        type="button"
-                        onClick={onResetPlans}
-                        className="px-3 py-2 rounded-xl text-xs font-semibold border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer"
-                        title="Reset catalog to factory default 30% OFF pricing"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        <span>Reset Defaults</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Filter and Search Bar */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPlanCategoryFilter('all')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        planCategoryFilter === 'all'
-                          ? 'bg-blue-600 text-white'
-                          : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      All ({plans.length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPlanCategoryFilter('web')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                        planCategoryFilter === 'web'
-                          ? 'bg-cyan-600 text-white'
-                          : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Globe className="w-3 h-3" />
-                      Web ({plans.filter(p => p.category === 'web').length})
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPlanCategoryFilter('n8n')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
-                        planCategoryFilter === 'n8n'
-                          ? 'bg-indigo-600 text-white'
-                          : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      <Workflow className="w-3 h-3" />
-                      n8n AI ({plans.filter(p => p.category === 'n8n').length})
-                    </button>
-                  </div>
-
-                  <div className="relative w-full sm:w-64">
-                    <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search plans..."
-                      value={planSearch}
-                      onChange={(e) => setPlanSearch(e.target.value)}
-                      className={`w-full pl-8 pr-3 py-1.5 rounded-lg text-xs border ${
-                        isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                {/* Plan List Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {filteredPlans.map((plan) => (
-                    <div
-                      key={plan.id}
-                      className={`p-4 sm:p-5 rounded-2xl border flex flex-col justify-between transition-all ${
-                        isDark ? 'bg-slate-900/70 border-slate-800 hover:border-slate-700' : 'bg-slate-50 border-slate-200 shadow-xs'
-                      }`}
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold uppercase ${
-                            plan.category === 'n8n'
-                              ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
-                              : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
-                          }`}>
-                            {plan.category === 'n8n' ? <Workflow className="w-2.5 h-2.5" /> : <Globe className="w-2.5 h-2.5" />}
-                            {plan.category === 'n8n' ? 'n8n AI Plan' : 'Web App Plan'}
-                          </span>
-
-                          {plan.badge && (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                              {plan.badge}
-                            </span>
-                          )}
-                        </div>
-
-                        <div>
-                          <h4 className={`font-display text-base font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                            {plan.name}
-                          </h4>
-                          <p className="text-xs text-slate-400">
-                            {plan.tagline}
-                          </p>
-                        </div>
-
-                        {/* Price Row */}
-                        <div className="flex items-center gap-2 pt-1">
-                          {plan.originalPricePKR && (
-                            <span className="line-through text-slate-400 text-xs font-bold">
-                              {plan.originalPricePKR}
-                            </span>
-                          )}
-                          <span className="font-display text-lg font-black text-cyan-400">
-                            {plan.pricePKR}
-                          </span>
-                          {plan.priceUSD && (
-                            <span className="text-xs text-slate-400">
-                              / {plan.priceUSD}
-                            </span>
-                          )}
-                          <span className="ml-auto text-[10px] font-semibold text-slate-400 flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-blue-400" /> {plan.turnaround}
-                          </span>
-                        </div>
-
-                        {/* Attached Tools if any */}
-                        {plan.toolsAttached && plan.toolsAttached.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            {plan.toolsAttached.map((t, idx) => (
-                              <span key={idx} className="text-[9px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                                {t}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="text-[11px] text-slate-400 line-clamp-2 pt-1">
-                          {plan.features.slice(0, 3).join(' • ')}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-end gap-2 pt-4 mt-3 border-t border-slate-800/60">
+                      <div className="flex justify-end gap-2">
                         <button
                           type="button"
-                          onClick={() => handleStartEditPlan(plan)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200 hover:text-white hover:bg-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
+                          onClick={() => setIsEditingPlan(false)}
+                          className="px-3 py-1.5 rounded-xl text-xs text-[#AAA69F] hover:text-[#F4F0E8]"
                         >
-                          <Edit3 className="w-3.5 h-3.5 text-cyan-400" />
-                          <span>Edit Plan</span>
+                          Cancel
                         </button>
-
-                        {onDeletePlan && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm(`Delete plan "${plan.name}" from public website?`)) {
-                                onDeletePlan(plan.id);
-                              }
-                            }}
-                            className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
-                            title="Delete plan"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white cursor-pointer"
+                        >
+                          Save Plan
+                        </button>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+                    </form>
+                  )}
 
-              {/* SECTION D: REAL CUSTOMER FEEDBACK MODERATION */}
-              <div className={`p-5 sm:p-7 rounded-2xl border ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h4 className={`font-display text-base font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      Public Customer Feedback &amp; Submissions ({reviews.length})
-                    </h4>
-                    <p className="text-xs text-slate-400">
-                      Direct reviews submitted by real clients via the public website feedback modal.
-                    </p>
-                  </div>
-                </div>
-
-                {reviews.length === 0 ? (
-                  <div className="text-center py-6 text-xs text-slate-400">
-                    No customer submissions yet.
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {reviews.map((rev) => (
+                  {/* Plans Catalog Grid */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {filteredPlans.map((p) => (
                       <div
-                        key={rev.id}
-                        className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 ${
-                          isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                        }`}
+                        key={p.id}
+                        className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] flex flex-col justify-between gap-3"
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <div className="flex items-center gap-0.5">
-                              {Array.from({ length: 5 }).map((_, i) => (
-                                <Star
-                                  key={i}
-                                  className={`w-3.5 h-3.5 ${
-                                    i < rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-600'
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                            <span className={`font-bold text-xs ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                              {rev.author}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="font-serif font-bold text-base text-[#F4F0E8]">
+                              {p.name}
                             </span>
-                            <span className="text-[11px] text-slate-400">
-                              • {rev.role}, {rev.company}
-                            </span>
-                            {rev.verified && (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                Verified
+                            {p.badge && (
+                              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#C47748]/15 text-[#C47748] border border-[#C47748]/30">
+                                {p.badge}
                               </span>
                             )}
                           </div>
 
-                          <p className="text-xs text-slate-300 italic">
-                            "{rev.content}"
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-serif text-lg font-bold text-[#F4F0E8]">
+                              {p.pricePKR}
+                            </span>
+                            {p.originalPricePKR && (
+                              <span className="text-xs text-[#827C74] line-through">
+                                {p.originalPricePKR}
+                              </span>
+                            )}
+                            <span className="text-xs text-[#AAA69F]">
+                              ({p.priceUSD})
+                            </span>
+                          </div>
+
+                          <p className="text-xs text-[#AAA69F]">
+                            {p.description}
                           </p>
-                          <div className="text-[10px] text-slate-400">
-                            Project: {rev.projectName} • Date: {rev.date}
+
+                          <div className="text-[11px] text-[#C47748] font-mono">
+                            Turnaround: {p.turnaround}
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          {onUpdateReviewStatus && (
-                            <select
-                              value={rev.status}
-                              onChange={(e) => onUpdateReviewStatus(rev.id, e.target.value as 'approved' | 'pending' | 'hidden')}
-                              className={`px-2.5 py-1 rounded-lg text-xs border cursor-pointer ${
-                                isDark ? 'bg-slate-800 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-800'
-                              }`}
-                            >
-                              <option value="approved">Approved &amp; Live</option>
-                              <option value="pending">Pending</option>
-                              <option value="hidden">Hidden</option>
-                            </select>
-                          )}
-
-                          {onDeleteReview && (
-                            <button
-                              type="button"
-                              onClick={() => onDeleteReview(rev.id)}
-                              className="p-1.5 rounded-lg text-red-400 hover:bg-red-500/10 cursor-pointer"
-                              title="Delete review"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[rgba(244,240,232,0.06)]">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPlanId(p.id);
+                              setFormPlanName(p.name);
+                              setFormCategory(p.category);
+                              setFormTagline(p.tagline);
+                              setFormBadge(p.badge || '');
+                              setFormPricePKR(p.pricePKR);
+                              setFormPriceUSD(p.priceUSD || '');
+                              setFormOriginalPKR(p.originalPricePKR || '');
+                              setFormOriginalUSD(p.originalPriceUSD || '');
+                              setFormDiscountPercent(p.discountPercent || 30);
+                              setFormTurnaround(p.turnaround);
+                              setFormDescription(p.description);
+                              setFormFeaturesText(p.features.join('\n'));
+                              setIsEditingPlan(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#20201D] text-[#F4F0E8] border border-[rgba(244,240,232,0.1)] hover:bg-[#252421] cursor-pointer"
+                          >
+                            Edit
+                          </button>
                         </div>
                       </div>
                     ))}
                   </div>
-                )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 4: FOUNDER PHOTOS & PRIVACY CONTROL */}
-          {activeTab === 'photos' && (
-            <div className="space-y-6">
-              <div className={`rounded-2xl border p-4 sm:p-6 ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+            {/* TAB 6: FOUNDERS PHOTOS & PRIVACY */}
+            {activeTab === 'photos' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <Camera className="w-4 h-4 text-cyan-400" />
-                      <h3 className={`font-display text-base sm:text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                        Founders Real Photos &amp; Privacy Controls
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Upload your exact camera photos or remove all photos with one click to keep the site in clean minimal vector badge mode.
+                    <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                      Founder Profiles &amp; Avatar Controls
+                    </h2>
+                    <p className="text-xs text-[#AAA69F]">
+                      Manage real photos for Huzaif and Muhammad or utilize verified copper monograms.
                     </p>
                   </div>
 
-                  {/* One-click photo removal button */}
-                  <button
-                    type="button"
-                    onClick={handleWipeAllFounderPhotos}
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-500/10 border border-red-500/30 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                    title="Remove all custom founder photos and switch to vector avatars"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Remove All Photos &amp; Revert to Vectors</span>
-                  </button>
-                </div>
-
-                {photoWipeSuccess && (
-                  <div className="mt-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>All custom founder photos removed successfully. Website switched to clean vector avatars!</span>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-                  {/* Huzaif Photo Control */}
-                  <div className={`p-4 rounded-xl border flex items-center gap-4 ${
-                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                  }`}>
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 border-cyan-500/40 bg-slate-950 flex items-center justify-center">
-                      {huzaifPhoto ? (
-                        <img src={huzaifPhoto} alt="Huzaif" className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="font-display font-black text-xl text-cyan-400">H</span>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <h4 className={`font-display font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          Huzaif
-                        </h4>
-                        {huzaifPhoto && (
-                          <span className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Photo Active
-                          </span>
-                        )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {/* Huzaif Card */}
+                    <div className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-xl bg-[#20201D] border border-[#C47748]/30 flex items-center justify-center font-serif text-xl font-bold text-[#C47748]">
+                          {huzaifPhoto ? (
+                            <img src={huzaifPhoto} alt="Huzaif" className="w-full h-full object-cover rounded-xl" />
+                          ) : (
+                            'H'
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="font-serif font-bold text-sm text-[#F4F0E8]">Huzaif</h4>
+                          <p className="text-xs text-[#AAA69F]">Developer &amp; Co-Founder</p>
+                          <span className="text-[10px] text-emerald-400 font-mono">Backend, Databases &amp; Automation</span>
+                        </div>
                       </div>
-                      <p className="text-[11px] text-slate-400">Backend, Database &amp; Automations</p>
 
-                      <div className="flex items-center gap-2 mt-2">
-                        <label className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer transition-colors flex items-center gap-1">
-                          <Upload className="w-3 h-3" />
-                          <span>Upload Photo</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleFounderPhotoUpload('huzaif', file);
-                            }}
-                          />
-                        </label>
-
-                        {huzaifPhoto && (
-                          <button
-                            type="button"
-                            onClick={() => handleFounderPhotoRemove('huzaif')}
-                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer transition-colors"
-                          >
-                            Remove
-                          </button>
-                        )}
+                      <div className="text-xs text-[#AAA69F] leading-relaxed">
+                        Manages server storage, PostgreSQL/Firestore pipelines, custom admin panels, and WhatsApp bots.
                       </div>
                     </div>
-                  </div>
 
-                  {/* Muhammad Photo Control */}
-                  <div className={`p-4 rounded-xl border flex items-center gap-4 ${
-                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                  }`}>
-                    <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border-2 border-cyan-500/40 bg-slate-950 flex items-center justify-center">
-                      {muhammadPhoto ? (
-                        <img src={muhammadPhoto} alt="Muhammad" className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="font-display font-black text-xl text-cyan-400">M</span>
-                      )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <h4 className={`font-display font-bold text-sm ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                          Muhammad
-                        </h4>
-                        {muhammadPhoto && (
-                          <span className="text-[10px] font-medium text-emerald-400 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> Photo Active
-                          </span>
-                        )}
+                    {/* Muhammad Card */}
+                    <div className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] space-y-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-xl bg-[#20201D] border border-[#C47748]/30 flex items-center justify-center font-serif text-xl font-bold text-[#C47748]">
+                          {muhammadPhoto ? (
+                            <img src={muhammadPhoto} alt="Muhammad" className="w-full h-full object-cover rounded-xl" />
+                          ) : (
+                            'M'
+                          )}
+                        </div>
+                        <div>
+                          <h4 className="font-serif font-bold text-sm text-[#F4F0E8]">Muhammad</h4>
+                          <p className="text-xs text-[#AAA69F]">Developer &amp; Co-Founder</p>
+                          <span className="text-[10px] text-[#C47748] font-mono">Client Relations, UI/UX &amp; Deployments</span>
+                        </div>
                       </div>
-                      <p className="text-[11px] text-slate-400">UI/UX, 3D Canvas &amp; Hosting</p>
 
-                      <div className="flex items-center gap-2 mt-2">
-                        <label className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 cursor-pointer transition-colors flex items-center gap-1">
-                          <Upload className="w-3 h-3" />
-                          <span>Upload Photo</span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleFounderPhotoUpload('muhammad', file);
-                            }}
-                          />
-                        </label>
-
-                        {muhammadPhoto && (
-                          <button
-                            type="button"
-                            onClick={() => handleFounderPhotoRemove('muhammad')}
-                            className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-red-500/10 text-red-400 hover:bg-red-500/20 cursor-pointer transition-colors"
-                          >
-                            Remove
-                          </button>
-                        )}
+                      <div className="text-xs text-[#AAA69F] leading-relaxed">
+                        Designs responsive mobile layouts, 3D interactive canvases, client onboarding, and cloud edge hosting.
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* TAB 5: GOOGLE SERP & CRAWLER SIMULATOR */}
-          {activeTab === 'seo' && (
-            <div className="space-y-6">
-              <div className={`p-4 sm:p-6 rounded-2xl border ${
-                isDark ? 'bg-[#090F1F] border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-              }`}>
-                <div className="flex items-center gap-2 mb-2">
-                  <Radar className="w-5 h-5 text-cyan-400 animate-pulse" />
-                  <h3 className={`font-display text-lg font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    Google SERP, Bots &amp; AI Crawlers Hub
-                  </h3>
-                </div>
-                <p className="text-xs text-slate-400 mb-6">
-                  Inspect how search engines (Googlebot, Bingbot), AI agents (GPTBot, Perplexity), and WhatsApp social scrapers index Vayrox Development.
-                </p>
+            {/* TAB 7: SECURITY & MASTER KEY (A5 & A4) */}
+            {activeTab === 'security' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-6">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                      Security Controls &amp; Master Access Key (A5)
+                    </h2>
+                    <p className="text-xs text-[#AAA69F]">
+                      Manage master password, inspect terminal rate-limiting status, and review security logs.
+                    </p>
+                  </div>
 
-                {/* Direct Static Files Access Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-                  {/* robots.txt Card */}
-                  <div className={`p-4 rounded-xl border flex flex-col justify-between ${
-                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                  }`}>
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-cyan-400 flex items-center gap-1.5">
-                          <FileText className="w-4 h-4" /> /robots.txt
-                        </span>
-                        <span className="text-[10px] text-emerald-400 font-semibold">Ready &amp; Validated</span>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Password Change Form */}
+                    <form
+                      onSubmit={handleChangePassword}
+                      className="p-5 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] space-y-4"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Key className="w-4 h-4 text-[#C47748]" />
+                        <h3 className="font-serif font-bold text-sm text-[#F4F0E8]">
+                          Update Master Access Password
+                        </h3>
                       </div>
-                      <p className="text-[11px] text-slate-400 mb-3">
-                        Allows Googlebot, Bingbot, and AI scrapers while protecting /staff private vault route.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyText('https://vayroxdevelopment.com/robots.txt', 'robots')}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-cyan-600/20 text-cyan-400 hover:bg-cyan-600/30 transition-colors flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copiedFile === 'robots' ? <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiedFile === 'robots' ? 'Copied!' : 'Copy URL'}</span>
-                      </button>
-                      <a
-                        href="/robots.txt"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>View Raw</span>
-                      </a>
-                    </div>
-                  </div>
 
-                  {/* sitemap.xml Card */}
-                  <div className={`p-4 rounded-xl border flex flex-col justify-between ${
-                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                  }`}>
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
-                          <Layers className="w-4 h-4" /> /sitemap.xml
-                        </span>
-                        <span className="text-[10px] text-emerald-400 font-semibold">8 URLs Indexed</span>
+                      {passwordChangeError && (
+                        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+                          {passwordChangeError}
+                        </div>
+                      )}
+
+                      {passwordChangeSuccess && (
+                        <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs">
+                          {passwordChangeSuccess}
+                        </div>
+                      )}
+
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-mono text-[#AAA69F]">Current Master Password</label>
+                        <input
+                          type="password"
+                          value={currentPasswordInput}
+                          onChange={(e) => setCurrentPasswordInput(e.target.value)}
+                          placeholder="Enter current password..."
+                          required
+                          className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                        />
                       </div>
-                      <p className="text-[11px] text-slate-400 mb-3">
-                        Includes Home, Services, Work, About, Portal, Contact, Privacy, and Terms with daily &amp; weekly frequencies.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyText('https://vayroxdevelopment.com/sitemap.xml', 'sitemap')}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 transition-colors flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copiedFile === 'sitemap' ? <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiedFile === 'sitemap' ? 'Copied!' : 'Copy URL'}</span>
-                      </button>
-                      <a
-                        href="/sitemap.xml"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>View Raw</span>
-                      </a>
-                    </div>
-                  </div>
 
-                  {/* llms.txt Card */}
-                  <div className={`p-4 rounded-xl border flex flex-col justify-between ${
-                    isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                  }`}>
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-xs font-bold text-purple-400 flex items-center gap-1.5">
-                          <Bot className="w-4 h-4" /> /llms.txt
-                        </span>
-                        <span className="text-[10px] text-purple-400 font-semibold">AI Search Standard</span>
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-mono text-[#AAA69F]">New Master Password (min 8 chars)</label>
+                        <input
+                          type="password"
+                          value={newPasswordInput}
+                          onChange={(e) => setNewPasswordInput(e.target.value)}
+                          placeholder="Enter new strong password..."
+                          required
+                          minLength={8}
+                          className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                        />
                       </div>
-                      <p className="text-[11px] text-slate-400 mb-3">
-                        Context file giving Perplexity, ChatGPT, and Claude full knowledge about Vayrox, pricing, and founders.
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
-                      <button
-                        type="button"
-                        onClick={() => handleCopyText('https://vayroxdevelopment.com/llms.txt', 'llms')}
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 transition-colors flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copiedFile === 'llms' ? <CheckCheck className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        <span>{copiedFile === 'llms' ? 'Copied!' : 'Copy URL'}</span>
-                      </button>
-                      <a
-                        href="/llms.txt"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors flex items-center gap-1"
-                      >
-                        <ExternalLink className="w-3 h-3" />
-                        <span>View Raw</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Direct Google & Search Engine Submission Links */}
-                <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                  <div className="text-xs text-blue-300">
-                    <span className="font-bold">Pro-tip for instant indexing:</span> Submit your sitemap directly to Google Search Console or ping Google's crawler.
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-mono text-[#AAA69F]">Confirm New Password</label>
+                        <input
+                          type="password"
+                          value={confirmPasswordInput}
+                          onChange={(e) => setConfirmPasswordInput(e.target.value)}
+                          placeholder="Re-enter new password..."
+                          required
+                          className="w-full px-3 py-2 rounded-xl text-xs bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={isChangingPassword}
+                        className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white transition-colors cursor-pointer shadow-md disabled:opacity-50"
+                      >
+                        {isChangingPassword ? 'Saving to Database...' : 'Save New Master Password'}
+                      </button>
+                    </form>
+
+                    {/* Rate Limiting & Firewall Status */}
+                    <div className="p-5 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] space-y-4 flex flex-col justify-between">
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                          <h3 className="font-serif font-bold text-sm text-[#F4F0E8]">
+                            Active Security Guardrails
+                          </h3>
+                        </div>
+
+                        <div className="space-y-2 text-xs text-[#AAA69F]">
+                          <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#20201D]">
+                            <span>Rate Limiting Rule (A4):</span>
+                            <span className="font-mono text-emerald-400 font-bold">5 attempts / 15 mins</span>
+                          </div>
+
+                          <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#20201D]">
+                            <span>Session Storage (A3):</span>
+                            <span className="font-mono text-emerald-400 font-bold">Bearer Token Encrypted</span>
+                          </div>
+
+                          <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#20201D]">
+                            <span>Security Headers:</span>
+                            <span className="font-mono text-emerald-400 font-bold">X-Frame DENY, nosniff</span>
+                          </div>
+
+                          <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#20201D]">
+                            <span>Studio Dispatch Phone:</span>
+                            <span className="font-mono text-[#C47748] font-bold">0327 8280873</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-[11px] text-[#827C74] italic">
+                        Tip: In case of lockout, the terminal automatically unlocks 15 minutes after the 5th attempt.
+                      </div>
+                    </div>
                   </div>
-                  <a
-                    href="https://search.google.com/search-console"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 shrink-0"
-                  >
-                    <span>Open Google Search Console</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
                 </div>
               </div>
+            )}
+
+            {/* TAB 8: SEO & CRAWLERS */}
+            {activeTab === 'seo' && (
+              <div className="space-y-6">
+                <div className="rounded-2xl border border-[rgba(244,240,232,0.12)] bg-[#20201D] p-4 sm:p-6 space-y-4">
+                  <div>
+                    <h2 className="font-serif text-xl font-bold text-[#F4F0E8]">
+                      Google SERP, Crawlers &amp; Machine Discovery
+                    </h2>
+                    <p className="text-xs text-[#AAA69F]">
+                      Inspect search engine sitemaps, robots.txt rules, and AI search indexing standards.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] flex flex-col justify-between gap-3">
+                      <div>
+                        <div className="font-mono text-xs font-bold text-cyan-400">/robots.txt</div>
+                        <p className="text-xs text-[#AAA69F] mt-1">Allows Googlebot and AI while protecting /staff private vault.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText('https://vayrox.netlify.app/robots.txt', 'robots.txt')}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#20201D] text-[#F4F0E8] border border-[rgba(244,240,232,0.1)] hover:bg-[#252421] cursor-pointer"
+                      >
+                        {copiedFile === 'robots.txt' ? 'Copied URL!' : 'Copy robots.txt'}
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] flex flex-col justify-between gap-3">
+                      <div>
+                        <div className="font-mono text-xs font-bold text-blue-400">/sitemap.xml</div>
+                        <p className="text-xs text-[#AAA69F] mt-1">Includes 8 canonical studio routes indexed for Google &amp; Bing.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText('https://vayrox.netlify.app/sitemap.xml', 'sitemap.xml')}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#20201D] text-[#F4F0E8] border border-[rgba(244,240,232,0.1)] hover:bg-[#252421] cursor-pointer"
+                      >
+                        {copiedFile === 'sitemap.xml' ? 'Copied URL!' : 'Copy sitemap.xml'}
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-[rgba(244,240,232,0.1)] bg-[#171715] flex flex-col justify-between gap-3">
+                      <div>
+                        <div className="font-mono text-xs font-bold text-purple-400">/llms.txt</div>
+                        <p className="text-xs text-[#AAA69F] mt-1">AI standard context for Perplexity, ChatGPT, and Claude crawlers.</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText('https://vayrox.netlify.app/llms.txt', 'llms.txt')}
+                        className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#20201D] text-[#F4F0E8] border border-[rgba(244,240,232,0.1)] hover:bg-[#252421] cursor-pointer"
+                      >
+                        {copiedFile === 'llms.txt' ? 'Copied URL!' : 'Copy llms.txt'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* A1: Reusable Deletion Confirmation Modal */}
+      <AdminConfirmationModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmLabel={confirmModal.confirmLabel}
+        onConfirm={confirmModal.onConfirm}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+      />
+
+      {/* F1: Add Verified Review Modal */}
+      {isAddReviewModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in"
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl bg-[#20201D] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[rgba(244,240,232,0.1)]">
+              <div className="flex items-center gap-2">
+                <Star className="w-5 h-5 text-amber-400" />
+                <h3 className="font-serif font-bold text-lg text-[#F4F0E8]">
+                  Add Client Review (Honest Verification)
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAddReviewModalOpen(false)}
+                className="p-1 rounded-lg text-[#AAA69F] hover:text-[#F4F0E8]"
+              >
+                &times;
+              </button>
             </div>
-          )}
+
+            <p className="text-xs text-[#AAA69F]">
+              Per Rule F1, only add reviews from clients who gave explicit permission. Verified reviews with 'Approved' status appear on the public site.
+            </p>
+
+            <form onSubmit={handleCreateReviewSubmit} className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono text-[#AAA69F]">Client Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Asad Malik"
+                    value={newReviewAuthor}
+                    onChange={(e) => setNewReviewAuthor(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#171715] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono text-[#AAA69F]">Company / Business</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 360 Shoes Lahore"
+                    value={newReviewCompany}
+                    onChange={(e) => setNewReviewCompany(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#171715] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono text-[#AAA69F]">Role</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Store Owner"
+                    value={newReviewRole}
+                    onChange={(e) => setNewReviewRole(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#171715] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[11px] font-mono text-[#AAA69F]">Project Type</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. E-Commerce Website"
+                    value={newReviewProjectType}
+                    onChange={(e) => setNewReviewProjectType(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl text-xs bg-[#171715] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono text-[#AAA69F]">Rating (1–5 Stars)</label>
+                <div className="flex items-center gap-2">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onClick={() => setNewReviewRating(star)}
+                      className="p-1 cursor-pointer"
+                    >
+                      <Star
+                        className={`w-5 h-5 ${
+                          star <= newReviewRating ? 'text-amber-400 fill-amber-400' : 'text-[#827C74]'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                  <span className="text-xs text-[#AAA69F] ml-2">{newReviewRating} / 5 Stars</span>
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[11px] font-mono text-[#AAA69F]">Client Testimonial Quote *</label>
+                <textarea
+                  required
+                  rows={3}
+                  placeholder="Enter the client's direct review or feedback..."
+                  value={newReviewContent}
+                  onChange={(e) => setNewReviewContent(e.target.value)}
+                  className="w-full p-2.5 rounded-xl text-xs bg-[#171715] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8] focus:outline-none focus:border-[#C47748]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <label className="flex items-center gap-2 text-xs text-[#F4F0E8] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newReviewVerified}
+                    onChange={(e) => setNewReviewVerified(e.target.checked)}
+                    className="rounded text-[#C47748]"
+                  />
+                  <span>Mark as Verified Client Review</span>
+                </label>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-[#AAA69F]">Status:</span>
+                  <select
+                    value={newReviewStatus}
+                    onChange={(e) => setNewReviewStatus(e.target.value as any)}
+                    className="px-2 py-1 rounded-lg text-xs bg-[#171715] border border-[rgba(244,240,232,0.14)] text-[#F4F0E8]"
+                  >
+                    <option value="approved">Approved (Public)</option>
+                    <option value="pending">Pending</option>
+                    <option value="hidden">Hidden</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-[rgba(244,240,232,0.08)]">
+                <button
+                  type="button"
+                  onClick={() => setIsAddReviewModalOpen(false)}
+                  className="px-3.5 py-2 rounded-xl text-xs text-[#AAA69F] hover:text-[#F4F0E8]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#C47748] hover:bg-[#B0653B] text-white cursor-pointer shadow-md"
+                >
+                  Save &amp; Publish Review
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
-      </div>
+
+      {/* A6: Toast Notification Queue */}
+      <ToastNotification toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 };

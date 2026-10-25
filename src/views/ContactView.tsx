@@ -60,9 +60,9 @@ export const ContactView: React.FC<ContactViewProps> = ({
   const validate = () => {
     const newErrors: Record<string, string> = {};
     if (!name.trim()) newErrors.name = 'Please provide your name or business name.';
-    if (!email.trim()) {
-      newErrors.email = 'Please provide your email address.';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!email.trim() && !phone.trim()) {
+      newErrors.email = 'Please provide either an email or WhatsApp / phone number.';
+    } else if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       newErrors.email = 'Please provide a valid email format.';
     }
     if (!message.trim() || message.trim().length < 10) {
@@ -429,7 +429,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                   {/* Email */}
                   <div className="space-y-1.5">
                     <label className="text-xs font-mono uppercase tracking-wider text-[#827C74]">
-                      Email Address <span className="text-[#B96545]">*</span>
+                      Email Address <span className="text-xs font-normal text-[#AAA69F]/80 lowercase">(optional if phone provided)</span>
                     </label>
                     <input
                       type="email"

@@ -8,6 +8,7 @@ import { LanguageCode } from './data/i18n';
 import { applyPageSEO } from './utils/seoAndSecurity';
 import { AIChatbotWidget } from './components/AIChatbotWidget';
 import { CinematicPageWrapper } from './components/CinematicPageWrapper';
+import { WhatsAppButton } from './components/WhatsAppButton';
 
 // HomeView is kept static for immediate First Paint
 import { HomeView } from './views/HomeView';
@@ -113,12 +114,14 @@ export default function App() {
     return INITIAL_ORDERS;
   });
 
-  // Client Reviews & Ratings Engine (Rating writing code in Staff Vault)
+  // Client Reviews & Ratings Engine (F1: Exclude placeholder/unverified fake reviews)
   const [reviews, setReviews] = useState<ClientReview[]>(() => {
     const saved = localStorage.getItem('vayrox_reviews');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed: ClientReview[] = JSON.parse(saved);
+        const unverifiedNames = ['Tariq Al-Mansoor', 'Marcus Sterling', 'Apex Logistics Dubai', 'Vanguard Capital Partners'];
+        return parsed.filter(r => !unverifiedNames.includes(r.author) && !unverifiedNames.includes(r.company));
       } catch {
         return CLIENT_REVIEWS;
       }
@@ -271,10 +274,39 @@ export default function App() {
     setInquiries((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item))
     );
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/inquiries/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ status })
+    }).catch(() => {});
+  };
+
+  const handleUpdateInquiryNotes = (id: string, notes: string) => {
+    setInquiries((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, notes } : item))
+    );
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/inquiries/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ notes })
+    }).catch(() => {});
   };
 
   const handleDeleteInquiry = (id: string) => {
     setInquiries((prev) => prev.filter((item) => item.id !== id));
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/inquiries/${id}`, {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    }).catch(() => {});
   };
 
   // Orders Ledger Handlers
@@ -286,13 +318,27 @@ export default function App() {
     setOrders((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item))
     );
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/orders/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ status })
+    }).catch(() => {});
   };
 
   const handleDeleteOrder = (id: string) => {
     setOrders((prev) => prev.filter((item) => item.id !== id));
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/orders/${id}`, {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    }).catch(() => {});
   };
 
-  // Reviews Engine Handlers
+  // Reviews Engine Handlers (F1)
   const handleCreateReview = (newReview: ClientReview) => {
     setReviews((prev) => [newReview, ...prev]);
   };
@@ -301,10 +347,39 @@ export default function App() {
     setReviews((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item))
     );
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/reviews/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ status })
+    }).catch(() => {});
+  };
+
+  const handleToggleReviewVerified = (id: string, verified: boolean) => {
+    setReviews((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, verified } : item))
+    );
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/reviews/${id}`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      },
+      body: JSON.stringify({ verified })
+    }).catch(() => {});
   };
 
   const handleDeleteReview = (id: string) => {
     setReviews((prev) => prev.filter((item) => item.id !== id));
+    const token = sessionStorage.getItem('vayrox_staff_token');
+    fetch(`/api/admin/reviews/${id}`, {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    }).catch(() => {});
   };
 
   // Plan CRUD & Special Offer Handlers (Admin Panel Feature)
@@ -471,11 +546,14 @@ export default function App() {
                   inquiries={inquiries}
                   onUpdateInquiryStatus={handleUpdateInquiryStatus}
                   onDeleteInquiry={handleDeleteInquiry}
+                  onUpdateInquiryNotes={handleUpdateInquiryNotes}
                   orders={orders}
                   onUpdateOrderStatus={handleUpdateOrderStatus}
                   onDeleteOrder={handleDeleteOrder}
                   reviews={reviews}
                   onUpdateReviewStatus={handleUpdateReviewStatus}
+                  onToggleReviewVerified={handleToggleReviewVerified}
+                  onAddReview={handleCreateReview}
                   onDeleteReview={handleDeleteReview}
                   plans={plans}
                   onAddPlan={handleAddPlan}
@@ -519,7 +597,10 @@ export default function App() {
           />
         </Suspense>
 
-        {/* Floating AI Assistant Chatbot (Questions & Scopes ₨25k AI Voice Agent & Web Plans) */}
+        {/* Fixed WhatsApp Button (F7: bottom-left on mobile, bottom-right above AI chip on desktop) */}
+        <WhatsAppButton isDark={isDark} />
+
+        {/* Floating AI Assistant Chatbot (F6: 'Ask our AI assistant') */}
         <AIChatbotWidget
           isDark={isDark}
           onNavigate={handleNavigate}

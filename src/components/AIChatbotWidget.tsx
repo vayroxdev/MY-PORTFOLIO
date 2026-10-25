@@ -67,15 +67,15 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
   const initialBotMessage: Message = {
     id: 'msg-init',
     sender: 'bot',
-    text: "Hi! I'm the Vayrox AI Assistant. I can help you discover our 4 n8n AI Automations, custom web plans, or custom workflows up to ₨50k. What are you looking to build today?",
+    text: "Hi! I'm the Vayrox AI Assistant. I can help you explore our business websites, AI automations, and custom software workflows. What are you looking to build today?",
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     options: [
-      { label: '📞 AI Voice Calling Agent (₨25k)', value: 'n8n-voice-agent' },
-      { label: '💬 All Meta Apps Auto-Replier ($100 / ₨30k)', value: 'n8n-meta-replier' },
-      { label: '✉️ AI Email Replier & Meta Poster (₨24k)', value: 'n8n-email-replier-poster' },
-      { label: '🚀 NASA Space Intelligence Agent (₨28k)', value: 'n8n-nasa-agent' },
-      { label: '🌐 High-Speed Custom Website (₨20k–₨50k)', value: 'web-platform' },
-      { label: '💡 Custom Automation Idea (Max ₨50k)', value: 'custom-idea' }
+      { label: '📞 AI Voice Calling Agent', value: 'n8n-voice-agent' },
+      { label: '💬 All Meta Apps Auto-Replier', value: 'n8n-meta-replier' },
+      { label: '✉️ AI Email Replier & Meta Poster', value: 'n8n-email-replier-poster' },
+      { label: '🚀 NASA Space Intelligence Agent', value: 'n8n-nasa-agent' },
+      { label: '🌐 High-Speed Custom Website', value: 'web-platform' },
+      { label: '💡 Custom Business Automation', value: 'custom-idea' }
     ]
   };
 
@@ -468,32 +468,33 @@ export const AIChatbotWidget: React.FC<AIChatbotWidgetProps> = ({
 
   return (
     <>
-      {/* Floating Launcher Button */}
-      <div className="fixed bottom-5 right-5 z-40">
+      {/* Floating Launcher Button (F6: 'Ask our AI assistant', routes to WhatsApp until AI backend exists) */}
+      <div className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40">
         {!isOpen && (
           <button
             type="button"
-            onClick={() => setIsOpen(true)}
-            className="group relative flex items-center gap-3 px-4 py-3 rounded-full bg-gradient-to-r from-indigo-600 via-blue-600 to-indigo-700 text-white shadow-2xl shadow-indigo-600/40 hover:shadow-indigo-600/60 hover:scale-105 active:scale-95 transition-all duration-300 border border-white/20 cursor-pointer"
-            aria-label="Open AI Assistant & Plan Finder"
+            onClick={() => {
+              // F6: Until AI backend exists, clicking it opens WhatsApp chat
+              const prefilled = encodeURIComponent("Hi Vayrox, I'd like to ask your AI assistant / team about building a website or automation.");
+              window.open(`https://wa.me/923278280873?text=${prefilled}`, '_blank');
+            }}
+            className="group relative flex items-center gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-full bg-[#20201D] text-[#F4F0E8] shadow-2xl border border-[rgba(244,240,232,0.18)] hover:border-[#C47748] hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer"
+            aria-label="Ask our AI assistant on WhatsApp"
           >
-            {/* Animated Pulse Ring */}
-            <span className="absolute -top-1 -right-1 flex h-4 w-4">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-4 w-4 bg-emerald-500 border-2 border-white dark:border-slate-900" />
+            {/* Ambient Pulse Ring */}
+            <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C47748] opacity-75" />
+              <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-[#C47748] border-2 border-[#171715]" />
             </span>
 
-            <div className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-              <Bot className="w-5 h-5 text-white" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#C47748]/15 border border-[#C47748]/30 flex items-center justify-center text-[#C47748]">
+              <Bot className="w-4 h-4 text-[#C47748]" />
             </div>
 
             <div className="text-left pr-1">
-              <div className="text-[11px] font-extrabold uppercase tracking-wide flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-amber-300" />
-                Vayrox AI Assistant
-              </div>
-              <div className="text-[10px] text-indigo-100 font-medium">
-                4 n8n Plans &amp; Custom Ideas (Max ₨50k)
+              <div className="text-[11px] sm:text-xs font-semibold text-[#F4F0E8] flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-[#C47748]" />
+                Ask our AI assistant
               </div>
             </div>
           </button>

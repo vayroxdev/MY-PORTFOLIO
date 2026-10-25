@@ -43,6 +43,7 @@ export interface StoredInquiry {
   message: string;
   createdAt: string;
   status: 'new' | 'reviewed' | 'scoped' | 'contacted';
+  notes?: string;
 }
 
 export interface StoredOrder {
@@ -74,6 +75,23 @@ export interface StoredReview {
   verified: boolean;
   status: 'approved' | 'pending' | 'hidden';
   date: string;
+  notes?: string;
+}
+
+export interface StoredAuditLog {
+  id: string;
+  timestamp: string;
+  action: string;
+  targetType: 'inquiry' | 'order' | 'review' | 'plan' | 'auth' | 'settings' | 'system';
+  targetId?: string;
+  adminName: string;
+  details: string;
+}
+
+export interface StoredSettings {
+  masterPassword: string;
+  whatsappNumber: string;
+  notificationEmail: string;
 }
 
 export interface StudioStore {
@@ -82,6 +100,8 @@ export interface StudioStore {
   inquiries: StoredInquiry[];
   orders: StoredOrder[];
   reviews: StoredReview[];
+  auditLogs: StoredAuditLog[];
+  settings: StoredSettings;
 }
 
 const INITIAL_STORE: StudioStore = {
@@ -188,47 +208,22 @@ const INITIAL_STORE: StudioStore = {
       domainIncluded: false
     }
   ],
-  reviews: [
+  reviews: [],
+  auditLogs: [
     {
-      id: 'rev-1',
-      author: 'Tariq Al-Mansoor',
-      company: 'Apex Logistics Dubai',
-      role: 'Managing Director',
-      content: 'Huzaif and Muhammad delivered our freight portal 3 days ahead of schedule. Bespoke code with zero template lag. The custom admin panel and n8n WhatsApp alerts save our team hours daily.',
-      rating: 5,
-      projectType: 'Logistics Website + Admin Panel',
-      timeAgo: '1 week ago',
-      verified: true,
-      status: 'approved',
-      date: 'Sep 2, 2026'
-    },
-    {
-      id: 'rev-2',
-      author: 'Marcus Sterling',
-      company: 'Vanguard Capital Partners',
-      role: 'Head of Operations',
-      content: 'Vayrox rebuilt our client intake flow with interactive 3D elements. Pixel-perfect on both mobile and desktop. Best developer communication we have experienced.',
-      rating: 5,
-      projectType: 'Fintech Portal & Cloud Host',
-      timeAgo: '2 weeks ago',
-      verified: true,
-      status: 'approved',
-      date: 'Aug 24, 2026'
-    },
-    {
-      id: 'rev-3',
-      author: 'Sarah Lin',
-      company: 'Kroma Creative Studio',
-      role: 'Co-Founder & Creative Director',
-      content: 'No unnecessary agency layers. Being able to chat directly with Huzaif and Muhammad on WhatsApp made revisions effortless. 10/10 craftsmanship.',
-      rating: 5,
-      projectType: 'Design Agency Full Build',
-      timeAgo: '3 weeks ago',
-      verified: true,
-      status: 'approved',
-      date: 'Aug 18, 2026'
+      id: 'log-sys-init',
+      timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
+      action: 'SYSTEM_BOOT',
+      targetType: 'system',
+      adminName: 'System',
+      details: 'Studio storage engine initialized with audit logging & secure authentication tracking.'
     }
-  ]
+  ],
+  settings: {
+    masterPassword: 'tohimtohimtohim',
+    whatsappNumber: '0327 8280873',
+    notificationEmail: 'vayroxdevelopment@gmail.com'
+  }
 };
 
 export function readStore(): StudioStore {
@@ -236,13 +231,22 @@ export function readStore(): StudioStore {
     if (fs.existsSync(STORE_FILE)) {
       const raw = fs.readFileSync(STORE_FILE, 'utf-8');
       const data = JSON.parse(raw);
-      // Ensure all keys exist
+      // Filter out any unverified placeholder reviews that might be in legacy disk cache
+      const unverifiedNames = ['Tariq Al-Mansoor', 'Marcus Sterling', 'Apex Logistics Dubai', 'Vanguard Capital Partners'];
+      const cleanReviews = (data.reviews || INITIAL_STORE.reviews).filter(
+        (r: StoredReview) => !unverifiedNames.includes(r.author) && !unverifiedNames.includes(r.company)
+      );
       return {
         founders: data.founders || INITIAL_STORE.founders,
         faqs: data.faqs || INITIAL_STORE.faqs,
         inquiries: data.inquiries || INITIAL_STORE.inquiries,
         orders: data.orders || INITIAL_STORE.orders,
-        reviews: data.reviews || INITIAL_STORE.reviews
+        reviews: cleanReviews,
+        auditLogs: data.auditLogs || INITIAL_STORE.auditLogs,
+        settings: {
+          ...INITIAL_STORE.settings,
+          ...(data.settings || {})
+        }
       };
     }
   } catch (err) {

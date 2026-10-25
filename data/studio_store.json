@@ -121,45 +121,20 @@
       "domainIncluded": false
     }
   ],
-  "reviews": [
+  "reviews": [],
+  "auditLogs": [
     {
-      "id": "rev-1",
-      "author": "Tariq Al-Mansoor",
-      "company": "Apex Logistics Dubai",
-      "role": "Managing Director",
-      "content": "Huzaif and Muhammad delivered our freight portal 3 days ahead of schedule. Bespoke code with zero template lag. The custom admin panel and n8n WhatsApp alerts save our team hours daily.",
-      "rating": 5,
-      "projectType": "Logistics Website + Admin Panel",
-      "timeAgo": "1 week ago",
-      "verified": true,
-      "status": "approved",
-      "date": "Sep 2, 2026"
-    },
-    {
-      "id": "rev-2",
-      "author": "Marcus Sterling",
-      "company": "Vanguard Capital Partners",
-      "role": "Head of Operations",
-      "content": "Vayrox rebuilt our client intake flow with interactive 3D elements. Pixel-perfect on both mobile and desktop. Best developer communication we have experienced.",
-      "rating": 5,
-      "projectType": "Fintech Portal & Cloud Host",
-      "timeAgo": "2 weeks ago",
-      "verified": true,
-      "status": "approved",
-      "date": "Aug 24, 2026"
-    },
-    {
-      "id": "rev-3",
-      "author": "Sarah Lin",
-      "company": "Kroma Creative Studio",
-      "role": "Co-Founder & Creative Director",
-      "content": "No unnecessary agency layers. Being able to chat directly with Huzaif and Muhammad on WhatsApp made revisions effortless. 10/10 craftsmanship.",
-      "rating": 5,
-      "projectType": "Design Agency Full Build",
-      "timeAgo": "3 weeks ago",
-      "verified": true,
-      "status": "approved",
-      "date": "Aug 18, 2026"
+      "id": "log-sys-init",
+      "timestamp": "2026-03-01 10:00:00",
+      "action": "SYSTEM_BOOT",
+      "targetType": "system",
+      "adminName": "System",
+      "details": "Studio storage engine initialized with audit logging & secure authentication tracking."
     }
-  ]
+  ],
+  "settings": {
+    "masterPassword": "tohimtohimtohim",
+    "whatsappNumber": "0327 8280873",
+    "notificationEmail": "vayroxdevelopment@gmail.com"
+  }
 }

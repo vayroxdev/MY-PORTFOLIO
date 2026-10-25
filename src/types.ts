@@ -93,6 +93,7 @@ export interface Inquiry {
   message: string;
   createdAt: string;
   status: 'new' | 'reviewed' | 'scoped' | 'contacted';
+  notes?: string;
 }
 
 export interface ClientOrder {
@@ -132,8 +133,42 @@ export interface ClientReview {
   rating: number;
   projectType: string;
   timeAgo: string;
-  verified?: boolean;
-  status?: 'approved' | 'pending' | 'hidden';
+  verified: boolean;
+  status: 'approved' | 'pending' | 'hidden';
   projectName?: string;
   date?: string;
+  notes?: string;
+}
+
+export interface AuditLog {
+  id: string;
+  timestamp: string;
+  action: string;
+  targetType: 'inquiry' | 'order' | 'review' | 'plan' | 'auth' | 'settings' | 'system';
+  targetId?: string;
+  adminName: string;
+  details: string;
+}
+
+export interface WebsiteProject {
+  id: string;
+  name: string;
+  title: string;
+  url: string;
+  displayUrl: string;
+  category: string;
+  badge: string;
+  imageUrl: string;
+  headline: string;
+  description: string;
+  turnaround: string;
+  techStack: string[];
+  features: string[];
+  highlights: string[];
+  strengthId: 'business-focused' | 'branded-themed' | 'advanced-interactive';
+  strengthTitle: string;
+  strengthTagline: string;
+  strengthSummary: string;
+  whyThisDesign: string;
+  projectType?: 'Client' | 'Concept' | 'Demo';
 }

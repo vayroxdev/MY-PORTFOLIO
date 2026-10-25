@@ -52,7 +52,7 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate }) => {
           </h1>
 
           <p className="font-sans text-base sm:text-lg text-[#AAA69F] leading-relaxed max-w-2xl font-normal">
-            Every project has its own character, audience, and commercial mandate. Here are three distinct live websites engineered by Huzaif &amp; Muhammad demonstrating our technical range — from corporate clarity to sensory dining and interactive 3D fashion.
+            Every project has its own character, audience, and commercial mandate. Here are client and concept platforms engineered by Huzaif &amp; Muhammad demonstrating our technical range — from corporate clarity to sensory dining and interactive 360° e-commerce.
           </p>
         </div>
 
@@ -70,7 +70,7 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate }) => {
                 : 'text-[#AAA69F] hover:text-[#F4F0E8] hover:bg-[#20201D] border border-[rgba(244,240,232,0.1)]'
             }`}
           >
-            All Projects (3)
+            All Projects ({MY_WEBSITES_AND_PROJECTS.length})
           </button>
           {PORTFOLIO_STRENGTHS.map((strength) => (
             <button
@@ -96,7 +96,12 @@ export const WorkView: React.FC<WorkViewProps> = ({ onNavigate }) => {
               className="rounded-3xl border border-[rgba(244,240,232,0.14)] bg-[#20201D] overflow-hidden transition-all duration-300 hover:border-[#C47748]/50 shadow-2xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
             >
               <div className="lg:col-span-6 p-8 sm:p-12 space-y-6">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
+                  {project.projectType && project.projectType !== 'Client' && (
+                    <span className="text-xs font-mono uppercase tracking-widest text-amber-300 border border-amber-500/40 bg-amber-500/10 px-3 py-1 rounded font-semibold">
+                      {project.projectType}
+                    </span>
+                  )}
                   <span className="text-xs font-mono uppercase tracking-widest text-[#C47748] bg-[#C47748]/10 px-3 py-1 rounded">
                     {project.category}
                   </span>
